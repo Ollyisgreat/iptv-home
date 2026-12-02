@@ -1,0 +1,4 @@
+# the state file isn't for the public; pictures are
+<Files "glass.json">
+  Require all denied
+</Files>

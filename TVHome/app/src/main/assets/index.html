@@ -761,7 +761,7 @@ html.playing #gHole .pv{display:none}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v28</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v29</small></h2>
       <h3>Jellyfin server</h3>
       <label class="f">Server address</label>
       <input class="in" data-f id="sServer" placeholder="http://192.168.1.20:8096" inputmode="url">
@@ -834,7 +834,7 @@ html.playing #gHole .pv{display:none}
         <button class="btn" data-f data-theme="type">Type</button>
         <button class="btn" data-f data-theme="glass">Glass</button>
       </div>
-      <label class="f">Glass theme picture: paste a picture link (add " | Title" for a title), or the GitHub glass.json link</label>
+      <label class="f">Glass theme picture: a picture link (add " | Title" for a title), your changer page (…/glass.php) or the GitHub glass.json link</label>
       <input class="in" data-f id="glCfgIn" inputmode="url" autocapitalize="off" spellcheck="false">
       <h3>Type theme: rain</h3>
       <div class="seg">
@@ -4160,7 +4160,7 @@ function glassDirect(v){
 async function glassLoad(force){
   const raw=S.glCfg||GL_CFG;GL.t=Date.now();
   const url=raw.split('|')[0].trim();
-  if(!/\.json([?#]|$)/i.test(url)){          // a direct picture link
+  if(!/\.(json|php)([?#]|$)/i.test(url)){     // a direct picture link
     GL.cfg=glassDirect(raw);store.set('glassCfg',GL.cfg);
     if(GL.on)glassApply(force);return;
   }
@@ -4203,7 +4203,12 @@ function glassApply(force){
   img.onerror=()=>{if(force)toast('Couldn\'t load the Glass picture: '+s.image.slice(0,80))};
   img.src=s.image;
 }
-setInterval(()=>{if(!GL.on)return;if(Date.now()-GL.t>5*60e3)glassLoad();else glassApply()},60e3);
+/* your own site (e.g. ollpot.life/tv/glass.php) is checked every 15 seconds, GitHub every 5 minutes */
+setInterval(()=>{
+  if(!GL.on||topLayer().id!=='stage')return;
+  const url=(S.glCfg||GL_CFG).split('|')[0].trim(),own=/\.php([?#]|$)/i.test(url)&&!/githubusercontent/.test(url);
+  if(Date.now()-GL.t>(own?15e3:5*60e3))glassLoad();else glassApply();
+},5e3);
 
 /* ---------- go ---------- */
 renderDock();

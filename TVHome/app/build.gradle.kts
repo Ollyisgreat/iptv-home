@@ -14,8 +14,8 @@ android {
         applicationId = "com.tvhome.launcher"
         minSdk = 22          // Fire OS 5 and newer
         targetSdk = 34
-        versionCode = 28
-        versionName = "28"
+        versionCode = 29
+        versionName = "29"
     }
 
     // one fixed key, so APKs built on GitHub install over each other
