@@ -761,7 +761,7 @@ html.playing #gHole .pv{display:none}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v29</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v30</small></h2>
       <h3>Jellyfin server</h3>
       <label class="f">Server address</label>
       <input class="in" data-f id="sServer" placeholder="http://192.168.1.20:8096" inputmode="url">
@@ -1968,7 +1968,7 @@ window.tvKey=function(name,rep){
 window.tvResume=function(){
   if(LP.bg&&LP.ch){LP.bg=false;startLive(LP.ch,{catchup:LP.catchup})}
   if(V.active){showUI(true);return}
-  if(topLayer().id==='stage'){load(tab);loadCounts();renderStats()}
+  if(topLayer().id==='stage'){load(tab);loadCounts();renderStats();if(GL.on)glassLoad()}
 };
 
 /* refresh button: fetch everything from Jellyfin again (no caches), new artwork, and ask Jellyfin to scan */
@@ -4105,7 +4105,7 @@ function showGlass(){
   $('#glUser').textContent=((S.user||'').trim()[0]||'·').toUpperCase();
   if(document.activeElement)document.activeElement.blur();
   tickClock();glassPaint();glassApply();
-  if(Date.now()-GL.t>5*60e3)glassLoad();
+  if(Date.now()-GL.t>3e3)glassLoad();   // fresh picture every time Glass comes on screen (Home, back from an app, …)
 }
 function hideGlass(){GL.on=false;$('#stage').classList.remove('glass');$('#glass').classList.remove('down')}
 function glassPaint(){
