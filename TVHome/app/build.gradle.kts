@@ -1,3 +1,6 @@
+import java.net.HttpURLConnection
+import java.net.URI
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -76,10 +79,10 @@ tasks.register("installFromGitHub") {
         val out = apk.get().asFile
         out.parentFile.mkdirs()
         var url = "https://github.com/Ollyisgreat/iptv-home/releases/latest/download/TVHome.apk"
-        var conn: java.net.HttpURLConnection
+        var conn: HttpURLConnection
         var hops = 0
         while (true) {
-            conn = java.net.URI(url).toURL().openConnection() as java.net.HttpURLConnection
+            conn = URI(url).toURL().openConnection() as HttpURLConnection
             conn.instanceFollowRedirects = false
             conn.setRequestProperty("User-Agent", "TVHome-installer")
             val code = conn.responseCode
