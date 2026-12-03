@@ -1189,7 +1189,7 @@ html.playing #gHole .pv{display:none}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v39</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v40</small></h2>
       <h3>Jellyfin server</h3>
       <label class="f">Server address</label>
       <input class="in" data-f id="sServer" placeholder="http://192.168.1.20:8096" inputmode="url">
@@ -4731,6 +4731,7 @@ async function loadFootballTab(force){
   if(here()){
     $('#libSearchLbl').textContent='Search teams';
     if(FBT.games.length)fbtBuild();else $('#fbtRows').innerHTML='<div class="libmsg">Loading this week\'s football…</div>';
+    fbtTeams().catch(()=>{});
   }
   const live=FBT.games.some(m=>m.state==='in');
   /* fresh enough (and it actually worked last time): just show what we have */
@@ -4917,9 +4918,22 @@ $('#fbgame').addEventListener('click',e=>{
 KEYS.fbgame=k=>{if(k==='back'){closeGame();return true}return false};
 
 /* ---------- team search (Search teams on the Football tab) ---------- */
-async function fbtTeams(){
+/* clubs playing in the fixtures we already have: instant results while the full list loads */
+function fbtTeamsFromGames(){
+  const by=new Map();
+  (FBT.games||[]).forEach(m=>[m.h,m.a].forEach(t=>{if(t&&t.id&&!by.has(t.id))by.set(t.id,{id:String(t.id),lg:m.lg,n:t.n,full:t.full||t.n,ab:t.ab||'',logo:t.logo||''})}));
+  return [...by.values()];
+}
+/* one download of every league's clubs at a time, however fast you type */
+function fbtTeams(){
   const c=FBT.teams;
-  if(c&&c.list&&c.list.length&&Date.now()-c.t<7*864e5)return c.list;
+  if(c&&c.list&&c.list.length&&Date.now()-c.t<7*864e5)return Promise.resolve(c.list);
+  if(!FBT.teamsP&&Date.now()-(FBT.teamsFail||0)<30e3)return Promise.reject(new Error('offline'));
+  if(!FBT.teamsP)FBT.teamsP=fbtTeamsLoad().catch(e=>{FBT.teamsFail=Date.now();throw e}).finally(()=>{FBT.teamsP=null});
+  return FBT.teamsP;
+}
+async function fbtTeamsLoad(){
+  const c=FBT.teams;
   const rs=await Promise.allSettled(FBT_LEAGUES.map(([lg])=>getJSON(`${ESPN}${lg}/teams`,{},15000).then(r=>{
     const ts=((((r||{}).sports||[])[0]||{}).leagues||[])[0];
     return ((ts&&ts.teams)||[]).map(x=>x.team).filter(Boolean).map(t=>({id:String(t.id),lg,n:t.shortDisplayName||t.displayName||t.name,full:t.displayName||t.name||'',ab:t.abbreviation||'',
@@ -4928,13 +4942,16 @@ async function fbtTeams(){
   rs.forEach(r=>{if(r.status==='fulfilled')r.value.forEach(t=>{const o=by.get(t.id);if(!o||lgOrder(t.lg)<lgOrder(o.lg))by.set(t.id,t)})});
   const list=[...by.values()];
   if(list.length){FBT.teams={t:Date.now(),list};store.set('fbTeams',FBT.teams)}
-  return list.length?list:(c&&c.list)||[];
+  if(!list.length&&!(c&&c.list&&c.list.length))throw new Error('no clubs');
+  return list.length?list:c.list;
 }
 function fbtSearch(q,seq){
   const box=$('#jsGrid');
-  if(!FBT.teams)box.innerHTML='<div class="gempty" style="grid-column:1/-1">Loading every club…</div>';
-  fbtTeams().then(list=>{
+  const have=FBT.teams&&FBT.teams.list&&FBT.teams.list.length;
+  const show=(list,loading)=>{
     if(seq!==JS.seq)return;
+    /* add clubs from this week's fixtures (cups, friendlies) that the league lists miss */
+    const ids=new Set(list.map(t=>t.id));list=list.concat(fbtTeamsFromGames().filter(t=>!ids.has(t.id)));
     const nq=norm(q),words=nq.split(' ').filter(Boolean);
     const score=t=>{const vs=teamVariants(t).concat([norm(t.ab)]);
       if(vs.some(v=>v===nq))return 0;if(vs.some(v=>v.startsWith(nq)))return 1;
@@ -4943,9 +4960,13 @@ function fbtSearch(q,seq){
     $('#jsCount').textContent=`${JS.items.length} club${JS.items.length===1?'':'s'}`;
     const a=document.activeElement,had=a&&box.contains(a);
     box.innerHTML=JS.items.length?JS.items.map((t,i)=>`<button class="pc fteam" data-f data-gi="${i}"><div class="art"><div class="fcrest">${t.logo?`<img src="${esc(t.logo)}" loading="lazy">`:`<span class="fini">${esc(t.ab||t.n.slice(0,3))}</span>`}</div></div><div class="t">${esc(t.n)}</div><div class="m">${esc(FBT_LGNAME[t.lg]||'')}</div></button>`).join('')
-      :`<div class="gempty" style="grid-column:1/-1">No club matches “${esc(q)}”</div>`;
+      :`<div class="gempty" style="grid-column:1/-1">${loading?'Loading every club…':`No club matches “${esc(q)}”`}</div>`;
+    if(loading&&JS.items.length)$('#jsCount').textContent+=' · loading more…';
     if(had)focusEl(box.querySelector('[data-gi]')||JS.lastKey||$('#jsKb .k'));
-  }).catch(()=>{if(seq===JS.seq)box.innerHTML='<div class="gempty" style="grid-column:1/-1">Couldn\'t load the club list</div>'});
+  };
+  if(!have)show([],true);
+  fbtTeams().then(list=>show(list,false)).catch(()=>{if(seq!==JS.seq)return;show([],false);
+    if(!JS.items.length)box.innerHTML='<div class="gempty" style="grid-column:1/-1">Couldn\'t load the club list. Check the internet connection and try again.</div>'});
 }
 /* a club: its live / next games; OK on one searches for that game */
 async function openTeam(t,ret){
