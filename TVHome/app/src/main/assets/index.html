@@ -987,17 +987,11 @@ html.playing #gHole .pv{display:none}
       <div class="seg" id="sTheme">
         <button class="btn" data-f data-theme="light">Light</button>
         <button class="btn" data-f data-theme="dark">Dark</button>
-        <button class="btn" data-f data-theme="type">Type</button>
         <button class="btn" data-f data-theme="glass">Glass</button>
         <button class="btn" data-f data-theme="midnight">Midnight</button>
       </div>
       <label class="f">Glass theme picture: a picture link (add " | Title" for a title), your changer page (…/glass.php) or the GitHub glass.json link</label>
       <input class="in" data-f id="glCfgIn" inputmode="url" autocapitalize="off" spellcheck="false">
-      <h3>Type theme: rain</h3>
-      <div class="seg">
-        <button class="btn" data-f data-rain="1">Rain &amp; lightning</button>
-        <button class="btn" data-f data-rain="0">Off</button>
-      </div>
       <div class="btns" style="margin-top:22px"><button class="btn primary" data-f id="sDone">Done</button></div>
     </div>
   </div>
@@ -1172,6 +1166,7 @@ if(!S.v2){S.v2=1;S.mode='player'}   // the built-in player is the new default
 const SECRET_JF={server:'http://192.168.1.167:8096',user:'olly',pw:'12345'};
 let secretOn=null;   // while active: {main:{server,user,token,userId}} = the real account to restore
 const saveS=()=>store.set('settings',secretOn?{...S,...secretOn.main}:S);
+if(S.theme==='type')S.theme='midnight';   // the Type theme was removed
 saveS();
 document.documentElement.dataset.theme=S.theme;
 
