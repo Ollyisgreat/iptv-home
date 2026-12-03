@@ -678,6 +678,9 @@ html.vid #bento{visibility:hidden;opacity:0!important;transform:translateX(-4000
 .bthero .ttl{font-size:60px;font-weight:800;letter-spacing:-1.5px;line-height:1.04;margin:10px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .bthero .ttl img{display:block;max-height:110px;max-width:520px;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 4px 18px rgba(0,0,0,.6))}
 .bthero .mnchips{margin:14px 0 12px}
+.bthero .hbar{display:none;width:420px;max-width:60%;height:6px;border-radius:3px;background:rgba(255,255,255,.22);margin:0 0 14px;overflow:hidden}
+.bthero .hbar.on{display:block}
+.bthero .hbar i{display:block;height:100%;background:#fff;border-radius:3px}
 .bthero .mnc{background:rgba(255,255,255,.18);color:#fff}
 .bthero .mnc.a{background:#fff;color:#111}
 .bthero .ov{font-size:19px;line-height:1.45;color:rgba(255,255,255,.8);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -1115,7 +1118,7 @@ html.playing #gHole .pv{display:none}
     <div class="bttop"><span class="btgreet" id="btGreet"></span><div id="btNav"></div></div>
     <div class="btgrid">
       <div class="btt bthero" data-bt="hero" id="btHero"><div class="hb"></div><div class="sh"></div>
-        <div class="c"><small></small><div class="ttl"></div><div class="mnchips"></div><div class="ov"></div></div>
+        <div class="c"><small></small><div class="ttl"></div><div class="mnchips"></div><div class="hbar"><i></i></div><div class="ov"></div></div>
         <div class="play"></div><div class="dots" id="btDots"></div></div>
       <div class="btt btclock"><small id="btDay"></small><b id="btTime"></b><span id="btDate"></span></div>
       <div class="btt btfoot" data-bt="foot" id="btFoot"></div>
@@ -1186,7 +1189,7 @@ html.playing #gHole .pv{display:none}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v37</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v38</small></h2>
       <h3>Jellyfin server</h3>
       <label class="f">Server address</label>
       <input class="in" data-f id="sServer" placeholder="http://192.168.1.20:8096" inputmode="url">
@@ -5331,10 +5334,14 @@ function btBuild(){
   const d=BT.data||{resume:[],next:[],latest:[],rec:[]};
   const seen=new Set(),hero=[];
   const take=(list,n)=>{let k=0;for(const it of list){if(k>=n||hero.length>=6)break;const key=it.SeriesId||it.Id;if(seen.has(key))continue;seen.add(key);hero.push(btCard(it));k++}};
-  take(d.resume,3);take(d.latest,2);take(d.rec,2);
+  /* the big tile is your continue watching, most recently played first; new / picked-for-you only when there's nothing in progress */
+  take(d.resume,6);BT.heroCw=hero.length>0;
+  if(!hero.length){take(d.latest,2);take(d.rec,2)}
   if(!hero.length)hero.push({kind:'setup',demo:1,title:S.token?(d.err==='auth'?'Jellyfin sign-in expired':'Can\'t reach Jellyfin'):'Connect Jellyfin',meta:'',sub:'Press OK to open Settings. Your films and shows appear here.'});
+  /* something new was played: jump back to it */
+  if(BT.hero&&BT.hero[0]&&hero[0]&&BT.hero[0].id!==hero[0].id)BT.heroI=0;
   BT.hero=hero;BT.heroI=clamp(BT.heroI,0,hero.length-1);
-  const nx=d.next.find(it=>!seen.has(it.SeriesId||it.Id))||d.next[0]||d.resume[3]||d.rec[0];
+  const nx=d.next.find(it=>!seen.has(it.SeriesId||it.Id))||d.next[0]||d.rec.find(it=>!seen.has(it.SeriesId||it.Id));
   BT.up=nx?btCard(nx):null;
   BT.lib=d.latest.map(btCard);
   BT.inner.lib=clamp(BT.inner.lib,0,Math.max(0,BT.lib.length-1));
@@ -5427,6 +5434,8 @@ function btHero(){
   const T=H.querySelector('.ttl');T.textContent=x.title||'';T.dataset.t=x.title||'';
   if(logo){const img=new Image();img.onload=()=>{if(BT.shown!==key)return;T.innerHTML='';T.appendChild(img)};img.src=logo}
   H.querySelector('.mnchips').innerHTML=x.demo?'':mnChips(x);
+  const pr=BT.f==='hero'&&x.progress>1&&x.progress<98?x.progress:0,HB=H.querySelector('.hbar');
+  HB.classList.toggle('on',!!pr);HB.firstChild.style.width=pr+'%';
   H.querySelector('.ov').textContent=(x.item&&x.item.Overview)||(x.demo?x.sub:'')||'';
   $('#btDots').innerHTML=BT.f==='hero'&&BT.hero.length>1?BT.hero.map((_,i)=>`<i class="${i===BT.heroI?'on':''}"></i>`).join(''):'';
   /* tint the aurora with the picture */
@@ -5443,7 +5452,8 @@ function btPaint(){
   const A=$('#btApps'),row=Math.floor(BT.inner.apps/3);A.style.transform=`translateY(${-Math.max(0,row-1)*86}px)`;
   btHero();
   clearTimeout(BT.rotT);
-  if(BT.hero.length>1)BT.rotT=setTimeout(()=>{if(BT.on&&BT.f!=='lib'&&BT.f!=='up'&&topLayer().id==='stage'){BT.heroI=(BT.heroI+1)%BT.hero.length;btPaint()}},12e3);
+  /* continue watching stays put on the latest; only the fallback picks rotate */
+  if(BT.hero.length>1&&!BT.heroCw)BT.rotT=setTimeout(()=>{if(BT.on&&BT.f!=='lib'&&BT.f!=='up'&&topLayer().id==='stage'){BT.heroI=(BT.heroI+1)%BT.hero.length;btPaint()}},12e3);
 }
 /* move between tiles by where they sit on the grid */
 function btMoveTile(dir){
@@ -5483,7 +5493,9 @@ function bentoKey(k){
     if(k==='down'&&Math.floor(i/3)<Math.floor((n-1)/3)){BT.inner.apps=n-1;btPaint();return true}
     if(k==='up'&&i>=3){BT.inner.apps-=3;btPaint();return true}
   }
-  if(BT.f==='hero'&&(k==='left')&&BT.hero.length>1&&BT.heroI>0){BT.heroI--;btPaint();return true}
+  /* big tile: Left steps back through older continue-watching, Right comes forward again (then on to the next tile) */
+  if(BT.f==='hero'&&k==='left'&&BT.hero.length>1){BT.heroI=(BT.heroI+1)%BT.hero.length;btPaint();return true}
+  if(BT.f==='hero'&&k==='right'&&BT.heroI>0){BT.heroI--;btPaint();return true}
   btMoveTile(k);btPaint();return true;
 }
 function btGo(fn){hideBento();TY.ret=true;fn()}
