@@ -32,8 +32,8 @@ html[data-theme="dark"] #ambient,html[data-theme="type"] #ambient,html[data-them
 
 header{position:absolute;left:110px;right:110px;top:62px;display:flex;justify-content:space-between;align-items:flex-start}
 h1{font-size:78px;font-weight:600;letter-spacing:-1.8px;line-height:1}
-.tabs{display:flex;gap:14px;margin-top:34px;margin-left:-20px}
-.tab{font-size:31px;font-weight:500;color:var(--muted);padding:10px 22px;border-radius:999px;transition:background .18s,color .18s,transform .18s,box-shadow .18s}
+.tabs{display:flex;gap:6px;margin-top:34px;margin-left:-20px}
+.tab{white-space:nowrap;font-size:31px;font-weight:500;color:var(--muted);padding:10px 22px;border-radius:999px;transition:background .18s,color .18s,transform .18s,box-shadow .18s}
 .tab.active{color:var(--text);font-weight:600}
 .tab:focus{background:var(--pill);color:var(--pill-text);transform:scale(1.06);box-shadow:0 10px 25px rgba(0,0,0,.18)}
 
@@ -322,6 +322,39 @@ header{z-index:2;transition:opacity .25s,transform .25s}
 .glsec.on{transform:scale(1.12);box-shadow:0 26px 50px rgba(0,0,0,.45),0 0 0 5px #fff;z-index:2}
 .glhint{position:absolute;left:90px;bottom:24px;font-size:18px;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,.7);text-transform:uppercase;transition:opacity .3s}
 #glass.down .glhint{opacity:0}
+
+/* ---------- Football tab ---------- */
+#fbt{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:262px 0 80px;display:none;z-index:1}
+#fbt::-webkit-scrollbar{display:none}
+#stage.fbt #fbt{display:block}
+#stage.fbt #rowWrap,#stage.fbt #dock,#stage.fbt #lstrip,#stage.fbt #hint{display:none}
+#stage.fbt .tab.tsearch{display:flex}
+#stage.glass #fbt,#stage.typo #fbt{display:none}
+html.vid #fbt{visibility:hidden;opacity:0!important;transform:translateX(-4000px)}
+.lh small{margin-left:14px}
+.fgc .art{background:radial-gradient(circle at 50% 0%,#24324a,#0e1118 75%)}
+.fvs{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:26px}
+.fvs img{width:92px;height:92px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+.fini{width:92px;height:92px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:24px;font-weight:800;color:#fff}
+.fsc{font-size:46px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;min-width:110px;text-align:center}
+.fsc i{font-style:normal;opacity:.6;margin:0 6px}
+.fko{font-size:34px;font-weight:700;color:#fff;min-width:110px;text-align:center;font-variant-numeric:tabular-nums}
+.ws.flive{background:#ff3b30}
+.wb.fstar{background:#f5b70a;color:#111}
+#fbgame{background:linear-gradient(90deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.55));-webkit-backdrop-filter:none;backdrop-filter:none}
+.fgpanel{width:760px;color:#f5f5f7;--muted:#a1a1a8;--pill:#f5f5f7;--pill-text:#111}
+.fgsub{font-size:22px;color:#a1a1a8;margin:-10px 14px 14px}
+#fgList{flex:1;min-height:0}
+.mhead small{font-weight:600;opacity:.7;margin-left:6px}
+.mi.fgch{justify-content:flex-start;gap:16px}
+.mi.fgch .lg{width:84px;height:52px}
+.mi.fgch .ml{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fgok{color:#30d158!important;font-size:18px!important}
+.fgnote{padding:16px 22px;font-size:21px;color:#a1a1a8;display:flex;align-items:center;gap:14px}
+.fgspin{width:26px;height:26px;border-width:3px;flex:none}
+.fteam .art{background:radial-gradient(circle at 50% 20%,#26324a,#0e1118 80%)}
+.fcrest{position:absolute;inset:0;display:grid;place-items:center}
+.fcrest img{max-width:70%;max-height:60%;object-fit:contain}
 
 /* search a section */
 #jsearch{background:var(--bg1);-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -665,6 +698,7 @@ html.playing #gHole .pv{display:none}
         <button class="tab" data-f data-tab="movies">Movies</button>
         <button class="tab" data-f data-tab="shows">Shows</button>
         <button class="tab" data-f data-tab="wrestling">Wrestling</button>
+        <button class="tab" data-f data-tab="football">Football</button>
         <button class="tab tguide" data-f id="btnGuide"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M8 2.5l4 3.5 4-3.5"/></svg>IPTV Guide</button>
         <button class="tab tsearch" data-f id="btnLibSearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span id="libSearchLbl">Search</span></button>
       </nav>
@@ -701,6 +735,7 @@ html.playing #gHole .pv{display:none}
     </div>
     <div class="glhint">◀ ▶ Browse · ▼ More · OK Open · Hold OK to edit an app</div>
   </div>
+  <div id="fbt" data-scroll data-pad="150"><div id="fbtRows"></div></div>
   <div id="wr" data-scroll data-pad="150">
     <div class="wrhero" id="wrHero">
       <div class="wrbg" id="wrBg"></div><div class="wrshade"></div>
@@ -761,7 +796,7 @@ html.playing #gHole .pv{display:none}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v30</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v31</small></h2>
       <h3>Jellyfin server</h3>
       <label class="f">Server address</label>
       <input class="in" data-f id="sServer" placeholder="http://192.168.1.20:8096" inputmode="url">
@@ -914,6 +949,9 @@ html.playing #gHole .pv{display:none}
   </div>
 
   <!-- full-screen live TV -->
+  <div class="layer" id="fbgame">
+    <div class="pm fgpanel"><div class="pmt" id="fgTitle"></div><div class="fgsub" id="fgSub"></div><div class="glist" id="fgList" data-scroll data-pad="140"></div></div>
+  </div>
   <div class="layer player" id="live">
     <div class="pmsg" id="lMsg"></div>
     <div class="lnum" id="lNum"></div>
@@ -1264,7 +1302,9 @@ async function load(t=tab,{focusRow=false}={}){
   tab=t;$$('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));
   $('#stage').classList.toggle('lib',t==='movies'||t==='shows');
   $('#stage').classList.toggle('wr',t==='wrestling');
+  $('#stage').classList.toggle('fbt',t==='football');
   if(t==='wrestling'){$('#stage').classList.remove('withLive');loadWrestling();return}
+  if(t==='football'){$('#stage').classList.remove('withLive');loadFootballTab();return}
   if(t!=='explore'){$('#stage').classList.remove('withLive');loadLib(t);return}
   $('#stage').classList.remove('libdown');
   renderLiveStrip();
@@ -1384,6 +1424,7 @@ function renderGrid(t,keep){
 const libItem=el=>el.dataset.cw!=null?(LIB[tab]||{cw:[]}).cw[+el.dataset.cw]:el.dataset.gi!=null&&el.closest('#libGrid')?(LIB[tab]||{items:[]}).items[+el.dataset.gi]:el.dataset.gi!=null?JS.items[+el.dataset.gi]:null;
 $('#lib').addEventListener('scroll',e=>$('#stage').classList.toggle('libdown',e.currentTarget.scrollTop>60));
 $('#wr').addEventListener('scroll',e=>$('#stage').classList.toggle('libdown',e.currentTarget.scrollTop>60));
+$('#fbt').addEventListener('scroll',e=>$('#stage').classList.toggle('libdown',e.currentTarget.scrollTop>60));
 /* arrow keys inside a poster grid: straight to the neighbour (fast with thousands of titles) */
 function gridMove(cur,dir){
   const box=cur.parentElement,cols=+box.dataset.cols,i=+cur.dataset.gi,n=box.children.length;
@@ -1618,11 +1659,12 @@ const JS={t:'movies',q:'',items:[],seq:0,timer:0,ret:null,lastKey:null};
 const kbHTML=()=>KB.map(k=>`<button class="k" data-f data-key="${k}">${k}</button>`).join('')
   +'<button class="k w2" data-f data-key=" ">space</button><button class="k w2" data-f data-key="del">⌫ delete</button><button class="k w2" data-f data-key="clr">clear</button>';
 function openLibSearch(){
-  const t=tab==='wrestling'?'wrestling':tab==='shows'?'shows':'movies';
-  if(t!=='wrestling'&&!S.token){toast('Connect Jellyfin in Settings first');openSettings();return}
+  const t=tab==='football'?'football':tab==='wrestling'?'wrestling':tab==='shows'?'shows':'movies';
+  if(t!=='wrestling'&&t!=='football'&&!S.token){toast('Connect Jellyfin in Settings first');openSettings();return}
   if(t!==JS.t)JS.q='';
   JS.t=t;JS.ret=document.activeElement;
-  $('#jsTitle').textContent='Search '+(t==='wrestling'?'wrestling':libLabel(t).toLowerCase());
+  $('#jsTitle').textContent=t==='football'?'Search teams':'Search '+(t==='wrestling'?'wrestling':libLabel(t).toLowerCase());
+  $('#jsQ').placeholder=t==='football'?'Type a club':'Type a title';
   if(!$('#jsKb').children.length)$('#jsKb').innerHTML=kbHTML();
   $('#jsearch').classList.add('open');tickClock();
   $('#jsQ').value=JS.q;jsRun(true);
@@ -1636,10 +1678,11 @@ function jsKey(k){
 $('#jsQ').addEventListener('input',e=>{JS.q=e.target.value;jsRun()});
 function jsRun(now){
   const q=JS.q.trim(),seq=++JS.seq;
-  $('#jsHead').textContent=q?`“${q}”`:libLabel(JS.t);
+  $('#jsHead').textContent=q?`“${q}”`:JS.t==='football'?'Clubs':libLabel(JS.t);
   clearTimeout(JS.timer);
   if(!q){JS.items=[];$('#jsCount').textContent='';$('#jsGrid').innerHTML=`<div class="gempty" style="grid-column:1/-1">Start typing — results narrow down with every letter.</div>`;return}
   if(JS.t==='wrestling'){wrSearch(q,seq);return}
+  if(JS.t==='football'){fbtSearch(q,seq);return}
   JS.timer=setTimeout(async()=>{
     try{
       const r=await jf('/Items?'+qs({userId:S.userId,searchTerm:q,IncludeItemTypes:LIB[JS.t].type,Recursive:true,Limit:100,
@@ -1656,12 +1699,12 @@ function jsRun(now){
 $('#jsearch').addEventListener('click',e=>{
   const el=e.target.closest('[data-f]');if(!el)return;e.stopPropagation();
   if(el.dataset.key!=null){jsKey(el.dataset.key);return}
-  if(el.dataset.gi!=null){const it=JS.items[+el.dataset.gi];if(!it)return;if(JS.t==='wrestling')wrGo(it);else openDetail(it.Id)}
+  if(el.dataset.gi!=null){const it=JS.items[+el.dataset.gi];if(!it)return;if(JS.t==='football'){openTeam(it,el);return}if(JS.t==='wrestling')wrGo(it);else openDetail(it.Id)}
 });
 KEYS.jsearch=(k)=>{
   if(k==='back'){closeLibSearch();return true}
   const el=document.activeElement;
-  if((k==='playpause'||k==='play')&&el&&el.dataset.gi!=null){const it=JS.items[+el.dataset.gi];if(JS.t==='wrestling')wrGo(it);else quickPlay(it);return true}
+  if((k==='playpause'||k==='play')&&el&&el.dataset.gi!=null&&JS.t!=='football'){const it=JS.items[+el.dataset.gi];if(JS.t==='wrestling')wrGo(it);else quickPlay(it);return true}
   return false;
 };
 NAV.jsearch=(dir,cur)=>{
@@ -1792,6 +1835,17 @@ function move(dir){
   if(inLayer&&NAV[layer.id]){const t=NAV[layer.id](dir,cur);if(t){focusEl(t);return}if(t===null)return}
   const list=focusables();
   if(!list.includes(cur)){if(list[0])focusEl(list[0]);return}
+  if(layer.id==='stage'&&tab==='football'){
+    const rows=$$('#fbtRows .fbrow'),r=cur.closest('.fbrow');
+    const lastIn=row=>{const w=FBT.lastRow[row.dataset.row];return (w!=null&&row.querySelector(`[data-fi="${w}"]`))||row.firstElementChild};
+    if(dir==='down'&&cur.closest('header')){if(rows[0])focusEl(lastIn(rows[0]));return}
+    if(r){
+      const i=rows.indexOf(r);FBT.lastRow[r.dataset.row]=cur.dataset.fi;
+      if(dir==='left'||dir==='right'){const n=dir==='left'?cur.previousElementSibling:cur.nextElementSibling;if(n)focusEl(n);return}
+      if(dir==='up'){focusEl(i>0?lastIn(rows[i-1]):$('.tab.active'));return}
+      if(dir==='down'){if(i<rows.length-1)focusEl(lastIn(rows[i+1]));return}
+    }
+  }
   if(layer.id==='stage'&&tab==='wrestling'){
     const rows=$$('#wrRows .wrrow'),r=cur.closest('.wrrow');
     const lastIn=row=>{const w=WR.lastRow[row.dataset.row];return (w!=null&&row.querySelector(`[data-wi="${w}"]`))||row.firstElementChild};
@@ -2008,6 +2062,7 @@ document.addEventListener('click',e=>{
     return;
   }
   if(el.id==='btnLibSearch'){openLibSearch();return}
+  if(el.dataset.fi!=null){const m=FBT.items[+el.dataset.fi];if(m)openGame(m,el);return}
   if(el.dataset.tab){load(el.dataset.tab);return}
   if(el.id==='btnGuide'||el.dataset.guide!=null){openGuide();return}
   if(el.dataset.lt){playLiveTile(el);return}
@@ -3964,8 +4019,8 @@ function typoItems(){
   const add=(label,kind,extra,col)=>it.push({label,kind,...extra,col:col||brandOf(label,extra&&extra.pkg)});
   if(S.token){add('For You','tab',{tab:'explore'},['#ffffff','#c9c9cf']);add('Movies','tab',{tab:'movies'},['#ff9f0a','#ffcc4d']);add('Shows','tab',{tab:'shows'},['#5e5ce6','#9a99ff'])}
   add('Wrestling','tab',{tab:'wrestling'},['#d0021b','#ff3b30']);
-  if(ipOn()){add('Live TV','guide',{},['#30d158','#a6f0b8']);add('TV Guide','tvg',{},['#2a6be0','#5aa0ff']);add('Football','football',{},['#1db954','#d7f205'])}
-  else add('Football','football',{},['#1db954','#d7f205']);
+  if(ipOn()){add('Live TV','guide',{},['#30d158','#a6f0b8']);add('TV Guide','tvg',{},['#2a6be0','#5aa0ff'])}
+  add('Football','tab',{tab:'football'},['#1db954','#d7f205']);
   dock.forEach((a,i)=>add(a.label||a.pkg,'app',{pkg:a.pkg,di:i},brandOf(a.label,a.pkg,a.bg)));
   add('+ Add app','addapp',{},['#8e8e93','#c7c7cc']);
   add('Settings','settings',{},['#8e8e93','#c7c7cc']);
@@ -4089,7 +4144,7 @@ function glassItems(){
   if(S.token){add('For You','tab',{tab:'explore'},['#3a3a44','#6c6c78'],'Jellyfin');add('Movies','tab',{tab:'movies'},['#c26a00','#ff9f0a'],'Jellyfin');add('Shows','tab',{tab:'shows'},['#3b3ab8','#7d7bff'],'Jellyfin')}
   add('Wrestling','tab',{tab:'wrestling'},['#8e0012','#ff3b30'],'WWE · AEW · NJPW');
   if(ipOn()){add('Live TV','guide',{},['#0f7a35','#30d158'],'IPTV Guide');add('TV Guide','tvg',{},['#163c9e','#2a6be0'],'What\'s on now')}
-  add('Football','football',{},['#0b6e3a','#1db954'],'Live scores');
+  add('Football','tab',{tab:'football'},['#0b6e3a','#1db954'],'Live · streams');
   add('Settings','settings',{},['#3a3a40','#6e6e78']);
   return [apps,sec];
 }
@@ -4209,6 +4264,269 @@ setInterval(()=>{
   const url=(S.glCfg||GL_CFG).split('|')[0].trim(),own=/\.php([?#]|$)/i.test(url)&&!/githubusercontent/.test(url);
   if(Date.now()-GL.t>(own?15e3:5*60e3))glassLoad();else glassApply();
 },5e3);
+
+/* =====================================================================
+   Football tab: live / today / this week across England and Europe (ESPN fixtures).
+   OK on a game (or a team from search) looks through ALL your IPTV channels for it:
+   channel names with both teams, channels named after either club, and the
+   sports channels' TV listings around kick-off — grouped by country.
+   ===================================================================== */
+const FBT_LEAGUES=[['eng.1','Premier League'],['eng.2','Championship'],['eng.3','League One'],['eng.4','League Two'],['eng.5','National League'],
+  ['eng.fa','FA Cup'],['eng.league_cup','Carabao Cup'],['sco.1','Scottish Premiership'],
+  ['uefa.champions','Champions League'],['uefa.europa','Europa League'],['uefa.europa.conf','Conference League'],
+  ['esp.1','La Liga'],['esp.2','La Liga 2'],['ita.1','Serie A'],['ita.2','Serie B'],['ger.1','Bundesliga'],['ger.2','2. Bundesliga'],
+  ['fra.1','Ligue 1'],['fra.2','Ligue 2'],['ned.1','Eredivisie'],['por.1','Primeira Liga'],['bel.1','Belgian Pro League'],['tur.1','Süper Lig'],
+  ['gre.1','Greek Super League'],['aut.1','Austrian Bundesliga'],['sui.1','Swiss Super League'],['den.1','Danish Superliga'],
+  ['nor.1','Eliteserien'],['swe.1','Allsvenskan']];
+const FBT_LGNAME=Object.fromEntries(FBT_LEAGUES);
+/* which country's channels usually carry a league (shown first after the UK) */
+const FBT_HOME={eng:'uk',sco:'uk',esp:'es',ita:'it',ger:'de',fra:'fr',ned:'nl',por:'pt',bel:'be',tur:'tr',gre:'gr',aut:'at',sui:'ch',den:'dk',nor:'no',swe:'se',uefa:'uk'};
+const FBT={games:[],t:0,busy:false,err:'',items:[],lastRow:{},teams:store.get('fbTeams',null),gameSeq:0,cur:null};
+
+async function loadFootballTab(force){
+  $('#libSearchLbl').textContent='Search teams';
+  if(FBT.games.length)fbtBuild();else $('#fbtRows').innerHTML='<div class="libmsg">Loading this week\'s football…</div>';
+  const live=FBT.games.some(m=>m.state==='in');
+  if(!force&&FBT.t&&Date.now()-FBT.t<(live?60e3:10*60e3))return;
+  if(FBT.busy)return;FBT.busy=true;
+  try{
+    const from=addDays(new Date(),-1);
+    const rs=await Promise.allSettled(FBT_LEAGUES.map(([lg])=>fbFetch(lg,from,9)));
+    const seen=new Set(),all=[];
+    rs.forEach(r=>{if(r.status==='fulfilled')r.value.forEach(m=>{if(!seen.has(m.id)){seen.add(m.id);all.push(m)}})});
+    FBT.err=rs.every(r=>r.status!=='fulfilled')?((rs[0].reason&&rs[0].reason.message)||'offline'):'';
+    if(all.length||!FBT.games.length)FBT.games=all;
+    FBT.t=Date.now();
+  }finally{FBT.busy=false}
+  if(tab==='football')fbtBuild();
+}
+/* keep scores moving while the tab is open */
+setInterval(()=>{if(tab==='football'&&topLayer().id==='stage')loadFootballTab()},30e3);
+
+const sameDay=(a,b)=>{const x=new Date(a),y=new Date(b);return x.getFullYear()===y.getFullYear()&&x.getMonth()===y.getMonth()&&x.getDate()===y.getDate()};
+const lgOrder=lg=>{const i=FBT_LEAGUES.findIndex(x=>x[0]===lg);return i<0?99:i};
+function fbtBuild(){
+  const now=Date.now(),tom=addDays(new Date(),1);
+  const by=(a,b)=>a.date-b.date||lgOrder(a.lg)-lgOrder(b.lg);
+  const g=FBT.games;
+  const rows=[
+    {t:'Live now',items:g.filter(m=>m.state==='in').sort((a,b)=>lgOrder(a.lg)-lgOrder(b.lg)||a.date-b.date)},
+    {t:'Later today',items:g.filter(m=>m.state==='pre'&&sameDay(m.date,now)).sort(by)},
+    {t:'Tomorrow',items:g.filter(m=>m.state==='pre'&&sameDay(m.date,tom)).sort(by)},
+    {t:'This week',items:g.filter(m=>m.state==='pre'&&m.date>addDays(new Date(new Date().setHours(23,59,59)),1).getTime()).sort(by)},
+    {t:'Results',items:g.filter(m=>m.state==='post'&&now-m.date<36*3600e3).sort((a,b)=>b.date-a.date)},
+  ].filter(r=>r.items.length);
+  const a=document.activeElement,keep=a&&a.dataset.fi!=null&&$('#fbt').contains(a)?FBT.items[+a.dataset.fi]:null;
+  FBT.items=[];let h='';
+  rows.forEach((r,ri)=>{
+    h+=`<section><div class="lh">${esc(r.t)}<small>${r.items.length} game${r.items.length>1?'s':''}</small></div><div class="wrrow fbrow" data-row="${ri}">`;
+    r.items.forEach(m=>{h+=fbtCard(m,FBT.items.length);FBT.items.push(m)});
+    h+='</div></section>';
+  });
+  if(!rows.length)h=`<div class="libmsg">${FBT.err?`Couldn't load fixtures (${esc(FBT.err)}). Check the internet connection.`:FBT.busy?'Loading this week\'s football…':'No games in the next week.'}</div>`;
+  $('#fbtRows').innerHTML=h;
+  if(keep){const i=FBT.items.findIndex(x=>x.id===keep.id);focusEl($(`#fbt [data-fi="${i<0?0:i}"]`)||$('.tab.active'))}
+}
+function fbtCard(m,i){
+  const lg=FBT_LGNAME[m.lg]||'',live=m.state==='in',post=m.state==='post';
+  const mid=live||post?`<b class="fsc">${m.h.sc==null?'':m.h.sc}<i>–</i>${m.a.sc==null?'':m.a.sc}</b>`:`<b class="fko">${esc(hm(m.date))}</b>`;
+  const crest=t=>t.logo?`<img src="${esc(t.logo)}" loading="lazy" onerror="this.style.visibility='hidden'">`:`<span class="fini">${esc((t.ab||t.n).slice(0,3))}</span>`;
+  const meta=live?`${m.clock||'LIVE'} · ${lg}`:post?`FT · ${lg}`:`${sameDay(m.date,Date.now())?'Today':dayHm(m.date).replace(/\s*\d{1,2}:\d{2}.*$/,'')} · ${lg}`;
+  return `<button class="wc fgc" data-f data-fi="${i}"><div class="art"><div class="fvs">${crest(m.h)}${mid}${crest(m.a)}</div>${live?'<span class="ws flive">LIVE</span>':''}${isFollowed(m.id)?'<span class="wb fstar">★</span>':''}</div>`
+    +`<div class="t">${esc(m.h.n)} v ${esc(m.a.n)}</div><div class="m">${esc(meta)}</div></button>`;
+}
+
+/* ---------- country of an IPTV channel, from its name or category ("UK: Sky Sports 1", "NL | Sport") ---------- */
+const FBT_CC=[['uk','🇬🇧','United Kingdom',/^(uk|gb|en|eng|england|united kingdom|britain|british|sco|scotland)$/],['ie','🇮🇪','Ireland',/^(ie|irl|ireland|irish)$/],
+  ['us','🇺🇸','USA',/^(us|usa|united states|america)$/],['ca','🇨🇦','Canada',/^(ca|can|canada)$/],['nl','🇳🇱','Netherlands',/^(nl|ned|netherlands|holland|dutch)$/],
+  ['be','🇧🇪','Belgium',/^(be|bel|belgium)$/],['es','🇪🇸','Spain',/^(es|esp|spain|espana|spanish)$/],['pt','🇵🇹','Portugal',/^(pt|por|portugal)$/],
+  ['it','🇮🇹','Italy',/^(it|ita|italy|italia)$/],['de','🇩🇪','Germany',/^(de|ger|deu|germany|deutschland)$/],['at','🇦🇹','Austria',/^(at|aut|austria)$/],
+  ['ch','🇨🇭','Switzerland',/^(ch|sui|swiss|switzerland)$/],['fr','🇫🇷','France',/^(fr|fra|france|french)$/],['tr','🇹🇷','Turkey',/^(tr|tur|turkey|turkiye)$/],
+  ['gr','🇬🇷','Greece',/^(gr|gre|greece)$/],['dk','🇩🇰','Denmark',/^(dk|den|denmark)$/],['no','🇳🇴','Norway',/^(no|nor|norway)$/],['se','🇸🇪','Sweden',/^(se|swe|sweden)$/],
+  ['pl','🇵🇱','Poland',/^(pl|pol|poland)$/],['ar','🇸🇦','Arabic',/^(ar|arab|arabic|bein ar|mena|ksa|uae)$/],['au','🇦🇺','Australia',/^(au|aus|australia)$/],
+  ['mx','🇲🇽','Mexico',/^(mx|mex|mexico)$/],['br','🇧🇷','Brazil',/^(br|bra|brazil|brasil)$/],['latam','🌎','Latin America',/^(latam|latino|latin)$/],
+  ['in','🇮🇳','India',/^(in|ind|india)$/],['af','🌍','Africa',/^(af|africa|ss|supersport)$/]];
+function fbtCountry(c){
+  const tries=[];
+  const n=c.n||'',m=n.match(/^\s*([A-Za-z][A-Za-z ]{1,15}?)\s*[:|\-–\]]/);if(m)tries.push(m[1]);
+  const b=n.match(/^\s*[\[(]([A-Za-z]{2,4})[\])]/);if(b)tries.push(b[1]);
+  const cn=catName(c.cat),cm=cn.match(/^\s*([A-Za-z][A-Za-z ]{1,15}?)\s*[:|\-–]/);if(cm)tries.push(cm[1]);
+  tries.push(cn.split(/\s+/)[0]||'');
+  for(const t of tries){const k=norm(t);for(const x of FBT_CC)if(x[3].test(k))return x}
+  if(/sky sports|tnt sports|bt sport|premier sports|itv|bbc|channel 4/i.test(n))return FBT_CC[0];
+  /* league-named channels ("Eredivisie: Heerenveen", "Champ: Burnley", "LaLiga: Real Madrid") */
+  const k=norm(n),lgc=[[/^(epl|pl|prem|premier league|efl|champ|championship|l1|l2|league one|league two|national league|spfl)\b/,'uk'],[/^eredivisie\b/,'nl'],[/^(laliga|la liga)\b/,'es'],
+    [/^serie a\b/,'it'],[/^bundesliga\b/,'de'],[/^ligue 1\b/,'fr'],[/^(liga portugal|primeira)\b/,'pt'],[/^(super lig|superlig)\b/,'tr'],[/^(jupiler|pro league)\b/,'be']];
+  for(const [re,cc] of lgc)if(re.test(k))return FBT_CC.find(x=>x[0]===cc);
+  if(/\b(fox|espn|nbc|cbs|paramount|peacock|fubo|usa network)\b/i.test(n))return FBT_CC[2];
+  return ['zz','📺','Other channels',null];
+}
+
+/* ---------- find everything that might be showing a game ---------- */
+const FBT_SPORT=/sky ?sports|tnt|bt ?sport|premier ?sports|main event|efl|football|soccer|dazn|amazon|prime|viaplay|laliga|la liga|movistar|bein|canal|eleven|ziggo|espn|fox|nbc|cbs|paramount|peacock|arena|nova|cosmote|ssc|setanta|supersport|polsat|digi|sportklub|tsn|optus|tv ?2|v ?sport|c ?more|sport ?1|sport ?tv|dazn|rai|mediaset|sky ?calcio|sky ?de|sky ?it|rmc|l ?equipe|tf1|m6|npo|rtp|sic|tvi|eurosport|onefootball|s ?sport|sports?\b|match|liga|serie|ligue|bundesliga|eredivisie|premier/i;
+async function fbtFind(m,onUpdate){
+  const res={both:[],club:[],epg:[],scanning:false,done:false};
+  if(!ipOn()){res.done=true;onUpdate(res);return res}
+  try{await LIVE.load()}catch(e){res.done=true;res.err='Couldn\'t load your channels';onUpdate(res);return res}
+  const hv=teamVariants(m.h),av=teamVariants(m.a);
+  for(const c of LIVE.all){
+    const h=hasTeam(c.k,hv),a=hasTeam(c.k,av);if(!h&&!a)continue;
+    if(h&&a)res.both.push({c,why:'Channel name has both teams'});
+    else res.club.push({c,why:`Named after ${h?m.h.n:m.a.n}`,team:h?'h':'a'});
+  }
+  /* club channels: football-ish names first, then the rest; keep it to a sensible number */
+  const fb=x=>FM_TAGALL.test(stripCountry(x.c.k))||/football|soccer|fc|tv/.test(x.c.k)?0:1;
+  res.club.sort((x,y)=>fb(x)-fb(y));res.club=res.club.slice(0,40);
+  onUpdate(res);
+  /* TV listings: only useful from a few hours before kick-off */
+  const now=Date.now();
+  if(m.state==='post'||m.date-now>18*3600e3){res.done=true;res.epgNote=m.state==='post'?'':'TV listings are checked from 18 hours before kick-off';onUpdate(res);return res}
+  const home=FBT_HOME[m.lg.split('.')[0]]||'uk';
+  const pri=c=>{const k=fbtCountry(c)[0];return (k==='uk'?0:k===home?1:k==='us'||k==='ie'?2:3)+(/sky ?sports|tnt|main event|dazn|bein|espn|eleven|ziggo|movistar|canal|viaplay/i.test(c.n)?0:4)};
+  const cands=LIVE.all.filter(c=>FBT_SPORT.test(c.n)&&!/\b(radio|movies?|kids|music|news)\b/i.test(c.n)).sort((a,b)=>pri(a)-pri(b)).slice(0,220);
+  res.scanning=true;res.total=cands.length;res.checked=0;onUpdate(res);
+  const from=m.date-30*60e3,to=m.date+150*60e3,found=new Set(res.both.map(x=>x.c.id));
+  let i=0,last=0;
+  const work=async()=>{while(i<cands.length&&!res.stop){const c=cands[i++];
+    let list;const e=EPG.get(c.id);
+    if(e&&Date.now()<e.until&&e.list.length&&e.list[e.list.length-1].e>=to)list=e.list;
+    else{try{list=parseEpg(await xapi({action:'get_short_epg',stream_id:c.id,limit:12},12000))}catch(err){res.checked++;continue}}
+    res.checked++;
+    for(const p of list){
+      if(p.e<from||p.s>to)continue;
+      const txt=norm(p.title+' '+(p.desc||''));
+      if(hasTeam(txt,hv)&&hasTeam(txt,av)&&!found.has(c.id)){found.add(c.id);res.epg.push({c,why:`Listed: ${p.title} · ${hm(p.s)}`})}
+    }
+    if(Date.now()-last>600){last=Date.now();onUpdate(res)}
+  }};
+  await Promise.all([work(),work(),work(),work(),work(),work()]);
+  res.scanning=false;res.done=true;onUpdate(res);
+  return res;
+}
+
+/* ---------- the game panel: everything found, by country ---------- */
+function openGame(m,ret){
+  const old=FBT.cur;if(old&&old.stop)old.stop.stop=true;
+  const seq=++FBT.gameSeq;FBT.cur={m,res:null};
+  FBT.ret=ret||document.activeElement;
+  $('#fgTitle').textContent=`${m.h.n} v ${m.a.n}`;
+  const lg=FBT_LGNAME[m.lg]||'';
+  $('#fgSub').textContent=[lg,m.state==='in'?`${m.clock||'LIVE'} · ${m.h.sc}–${m.a.sc}`:m.state==='post'?`FT ${m.h.sc}–${m.a.sc}`:dayHm(m.date)].filter(Boolean).join(' · ');
+  $('#fbgame').classList.add('open');
+  fgRender(null,true);
+  fbtFind(m,res=>{if(seq!==FBT.gameSeq)return;FBT.cur.res=res;FBT.cur.stop=res;fgRender(res)});
+}
+function closeGame(){
+  if(FBT.cur&&FBT.cur.stop)FBT.cur.stop.stop=true;
+  FBT.gameSeq++;$('#fbgame').classList.remove('open');
+  const r=FBT.ret;focusEl(r&&document.contains(r)&&visible(r)?r:$('.tab.active'));
+}
+function fgRender(res,first){
+  const m=FBT.cur.m,box=$('#fgList');
+  const a=document.activeElement,keep=a&&box.contains(a)?(a.dataset.fg||a.dataset.fgact):null;
+  let h=`<button class="mi" data-f data-nav="list" data-fgact="follow"><span class="ml">${isFollowed(m.id)?'★ Following: goal &amp; full-time alerts':'☆ Follow: goal &amp; full-time alerts'}</span></button>`;
+  FBT.flat=[];
+  if(!ipOn())h+='<div class="mhead">Your IPTV</div><div class="fgnote">Add your IPTV login in Settings to find streams.</div>';
+  else if(!res)h+='<div class="fgnote"><span class="spin fgspin"></span>Searching your channels…</div>';
+  else{
+    if(res.err)h+=`<div class="fgnote">${esc(res.err)}</div>`;
+    const all=[...res.both,...res.epg,...res.club],seen=new Set(),groups=new Map();
+    for(const x of all){if(seen.has(x.c.id))continue;seen.add(x.c.id);
+      const cc=fbtCountry(x.c);if(!groups.has(cc[0]))groups.set(cc[0],{cc,list:[]});groups.get(cc[0]).list.push(x)}
+    const home=FBT_HOME[m.lg.split('.')[0]]||'uk',rank=k=>k==='uk'?0:k===home?1:k==='us'?2:k==='ie'?3:k==='zz'?9:5;
+    const gs=[...groups.values()].sort((x,y)=>rank(x.cc[0])-rank(y.cc[0])||x.cc[2].localeCompare(y.cc[2]));
+    const strength=x=>res.both.includes(x)?0:res.epg.includes(x)?1:2;
+    for(const g of gs){
+      g.list.sort((x,y)=>strength(x)-strength(y));
+      h+=`<div class="mhead">${g.cc[1]} ${esc(g.cc[2])} <small>${g.list.length}</small></div>`;
+      for(const x of g.list){const i=FBT.flat.length;FBT.flat.push(x.c);
+        h+=`<button class="mi fgch" data-f data-nav="list" data-fg="${i}"><span class="lg">${logoImg(x.c)}</span><span class="ml">${esc(x.c.n)}<small>${esc(x.why)}</small></span>${strength(x)<2?'<i class="fgok">●</i>':''}</button>`}
+    }
+    if(res.scanning)h+=`<div class="fgnote"><span class="spin fgspin"></span>Checking TV listings… ${res.checked||0} of ${res.total||0} sports channels</div>`;
+    else if(res.epgNote)h+=`<div class="fgnote">${esc(res.epgNote)}</div>`;
+    if(res.done&&!FBT.flat.length)h+=`<div class="fgnote">Nothing found for this game in your channels yet.${m.state==='pre'?' Try again closer to kick-off.':''}</div>`;
+  }
+  box.innerHTML=h;
+  const t=(keep!=null&&(box.querySelector(`[data-fg="${keep}"]`)||box.querySelector(`[data-fgact="${keep}"]`)))||(first?box.querySelector('[data-fgact="follow"]'):null);
+  if(t)focusEl(t);else if(!box.contains(document.activeElement))focusEl(box.querySelector('[data-f]'));
+}
+$('#fbgame').addEventListener('click',e=>{
+  const el=e.target.closest('[data-f]');if(!el)return;e.stopPropagation();
+  const m=FBT.cur&&FBT.cur.m;if(!m)return;
+  if(el.dataset.fgact==='follow'){toggleFollow(m);toast(isFollowed(m.id)?`Following ${m.h.n} v ${m.a.n}`:'Stopped following');fgRender(FBT.cur.res);if(tab==='football')fbtBuild();return}
+  if(el.dataset.fg!=null){const c=FBT.flat[+el.dataset.fg];if(!c)return;
+    LP.list=FBT.flat.slice();LP.ctx=`${m.h.n} v ${m.a.n}`;LP.ret=el;startLive(c);openLiveFull('home')}
+});
+KEYS.fbgame=k=>{if(k==='back'){closeGame();return true}return false};
+
+/* ---------- team search (Search teams on the Football tab) ---------- */
+async function fbtTeams(){
+  const c=FBT.teams;
+  if(c&&c.list&&c.list.length&&Date.now()-c.t<7*864e5)return c.list;
+  const rs=await Promise.allSettled(FBT_LEAGUES.map(([lg])=>getJSON(`${ESPN}${lg}/teams`,{},15000).then(r=>{
+    const ts=((((r||{}).sports||[])[0]||{}).leagues||[])[0];
+    return ((ts&&ts.teams)||[]).map(x=>x.team).filter(Boolean).map(t=>({id:String(t.id),lg,n:t.shortDisplayName||t.displayName||t.name,full:t.displayName||t.name||'',ab:t.abbreviation||'',
+      logo:((t.logos||[])[0]||{}).href||''}))})));
+  const by=new Map();
+  rs.forEach(r=>{if(r.status==='fulfilled')r.value.forEach(t=>{const o=by.get(t.id);if(!o||lgOrder(t.lg)<lgOrder(o.lg))by.set(t.id,t)})});
+  const list=[...by.values()];
+  if(list.length){FBT.teams={t:Date.now(),list};store.set('fbTeams',FBT.teams)}
+  return list.length?list:(c&&c.list)||[];
+}
+function fbtSearch(q,seq){
+  const box=$('#jsGrid');
+  if(!FBT.teams)box.innerHTML='<div class="gempty" style="grid-column:1/-1">Loading every club…</div>';
+  fbtTeams().then(list=>{
+    if(seq!==JS.seq)return;
+    const nq=norm(q),words=nq.split(' ').filter(Boolean);
+    const score=t=>{const vs=teamVariants(t).concat([norm(t.ab)]);
+      if(vs.some(v=>v===nq))return 0;if(vs.some(v=>v.startsWith(nq)))return 1;
+      if(words.every(w=>vs.some(v=>(' '+v).includes(' '+w))))return 2;return 9};
+    JS.items=list.map(t=>({t,s:score(t)})).filter(x=>x.s<9).sort((a,b)=>a.s-b.s||lgOrder(a.t.lg)-lgOrder(b.t.lg)||a.t.n.localeCompare(b.t.n)).slice(0,60).map(x=>x.t);
+    $('#jsCount').textContent=`${JS.items.length} club${JS.items.length===1?'':'s'}`;
+    const a=document.activeElement,had=a&&box.contains(a);
+    box.innerHTML=JS.items.length?JS.items.map((t,i)=>`<button class="pc fteam" data-f data-gi="${i}"><div class="art"><div class="fcrest">${t.logo?`<img src="${esc(t.logo)}" loading="lazy">`:`<span class="fini">${esc(t.ab||t.n.slice(0,3))}</span>`}</div></div><div class="t">${esc(t.n)}</div><div class="m">${esc(FBT_LGNAME[t.lg]||'')}</div></button>`).join('')
+      :`<div class="gempty" style="grid-column:1/-1">No club matches “${esc(q)}”</div>`;
+    if(had)focusEl(box.querySelector('[data-gi]')||JS.lastKey||$('#jsKb .k'));
+  }).catch(()=>{if(seq===JS.seq)box.innerHTML='<div class="gempty" style="grid-column:1/-1">Couldn\'t load the club list</div>'});
+}
+/* a club: its live / next games; OK on one searches for that game */
+async function openTeam(t,ret){
+  const seq=++FBT.gameSeq;FBT.cur={team:t};FBT.ret=ret||document.activeElement;
+  $('#fgTitle').textContent=t.full||t.n;$('#fgSub').textContent=FBT_LGNAME[t.lg]||'';
+  $('#fbgame').classList.add('open');
+  $('#fgList').innerHTML='<div class="fgnote"><span class="spin fgspin"></span>Finding games…</div>';focusEl(null);
+  let games=FBT.games.filter(m=>m.h.id===t.id||m.a.id===t.id);
+  try{
+    const r=await getJSON(`${ESPN}${t.lg}/teams/${t.id}/schedule`,{},15000);
+    ((r&&r.events)||[]).forEach(e=>{const m=fbParse(e,t.lg);if(!games.some(x=>x.id===m.id))games.push(m)});
+  }catch(e){}
+  if(seq!==FBT.gameSeq)return;
+  const now=Date.now();
+  games=games.filter(m=>m.state==='in'||(m.state==='pre'&&m.date>now-3*3600e3)).sort((a,b)=>a.date-b.date).slice(0,8);
+  FBT.teamGames=games;
+  /* channels named after the club, straight away */
+  let club=[];
+  if(ipOn()){try{await LIVE.load();const vs=teamVariants(t);club=LIVE.all.filter(c=>hasTeam(c.k,vs)).slice(0,30)}catch(e){}}
+  if(seq!==FBT.gameSeq)return;
+  FBT.flat=club;
+  let h=games.length?'<div class="mhead">Next games</div>':'<div class="fgnote">No upcoming games found.</div>';
+  games.forEach((m,i)=>{const st=m.state==='in'?`${m.clock||'LIVE'} · ${m.h.sc}–${m.a.sc}`:dayHm(m.date);
+    h+=`<button class="mi" data-f data-nav="list" data-tg="${i}"><span class="ml">${esc(m.h.n)} v ${esc(m.a.n)}<small>${esc(st)} · ${esc(FBT_LGNAME[m.lg]||'')}</small></span><i>›</i></button>`});
+  if(club.length){h+=`<div class="mhead">Channels named after ${esc(t.n)}</div>`;
+    club.forEach((c,i)=>{const cc=fbtCountry(c);h+=`<button class="mi fgch" data-f data-nav="list" data-fg="${i}"><span class="lg">${logoImg(c)}</span><span class="ml">${esc(c.n)}<small>${cc[1]} ${esc(cc[2])}</small></span></button>`})}
+  $('#fgList').innerHTML=h;focusEl($('#fgList [data-f]'));
+}
+$('#fbgame').addEventListener('click',e=>{
+  const el=e.target.closest('[data-tg]');if(!el)return;e.stopPropagation();
+  const m=FBT.teamGames[+el.dataset.tg];if(m)openGame(m,FBT.ret);
+},true);
+$('#fbgame').addEventListener('click',e=>{
+  if(!FBT.cur||!FBT.cur.team)return;
+  const el=e.target.closest('[data-fg]');if(!el)return;e.stopPropagation();
+  const c=FBT.flat[+el.dataset.fg];if(!c)return;
+  LP.list=FBT.flat.slice();LP.ctx=FBT.cur.team.n;LP.ret=el;startLive(c);openLiveFull('home');
+},true);
 
 /* ---------- go ---------- */
 renderDock();
