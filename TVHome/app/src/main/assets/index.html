@@ -1186,7 +1186,7 @@ html.playing #gHole .pv{display:none}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v36</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v37</small></h2>
       <h3>Jellyfin server</h3>
       <label class="f">Server address</label>
       <input class="in" data-f id="sServer" placeholder="http://192.168.1.20:8096" inputmode="url">
@@ -4710,12 +4710,19 @@ const FBT_LGNAME=Object.fromEntries(FBT_LEAGUES);
 /* which country's channels usually carry a league (shown first after the UK) */
 const FBT_HOME={eng:'uk',sco:'uk',esp:'es',ita:'it',ger:'de',fra:'fr',ned:'nl',por:'pt',bel:'be',tur:'tr',gre:'gr',aut:'at',sui:'ch',den:'dk',nor:'no',swe:'se',uefa:'uk'};
 const FBT={games:[],t:0,busy:false,err:'',items:[],lastRow:{},teams:store.get('fbTeams',null),gameSeq:0,cur:null};
+/* last good fixtures, so the tab paints straight away while a fresh copy loads */
+{const c=store.get('fbtCache',null);if(c&&Date.now()-c.t<12*3600e3&&Array.isArray(c.games))FBT.games=c.games}
 
 async function loadFootballTab(force){
-  $('#libSearchLbl').textContent='Search teams';
-  if(FBT.games.length)fbtBuild();else $('#fbtRows').innerHTML='<div class="libmsg">Loading this week\'s football…</div>';
+  const here=()=>tab==='football';
+  if(here()){
+    $('#libSearchLbl').textContent='Search teams';
+    if(FBT.games.length)fbtBuild();else $('#fbtRows').innerHTML='<div class="libmsg">Loading this week\'s football…</div>';
+  }
   const live=FBT.games.some(m=>m.state==='in');
-  if(!force&&FBT.t&&Date.now()-FBT.t<(live?60e3:10*60e3))return;
+  /* fresh enough (and it actually worked last time): just show what we have */
+  if(!force&&FBT.t&&!FBT.err&&FBT.games.length&&Date.now()-FBT.t<(live?60e3:10*60e3)){if(here())fbtBuild();return}
+  /* already fetching (e.g. the Bento home started it): its result will be drawn when it lands */
   if(FBT.busy)return;FBT.busy=true;
   try{
     const from=addDays(new Date(),-1);
@@ -4725,8 +4732,10 @@ async function loadFootballTab(force){
     FBT.err=rs.every(r=>r.status!=='fulfilled')?((rs[0].reason&&rs[0].reason.message)||'offline'):'';
     if(all.length||!FBT.games.length)FBT.games=all;
     FBT.t=Date.now();
-  }finally{FBT.busy=false}
-  if(tab==='football')fbtBuild();
+    if(all.length)store.set('fbtCache',{t:FBT.t,games:all});
+  }catch(e){FBT.err=(e&&e.message)||'offline'}
+  finally{FBT.busy=false}
+  if(here())fbtBuild();
 }
 /* keep scores moving while the tab is open */
 setInterval(()=>{if(tab==='football'&&topLayer().id==='stage')loadFootballTab()},30e3);
