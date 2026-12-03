@@ -1024,7 +1024,7 @@ html.playing #gHole .pv{display:none}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v33</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v34</small></h2>
       <h3>Jellyfin server</h3>
       <label class="f">Server address</label>
       <input class="in" data-f id="sServer" placeholder="http://192.168.1.20:8096" inputmode="url">
@@ -2036,7 +2036,8 @@ function focusEl(el){if(!el)return;el.focus({preventScroll:true});
   let vs=el.closest('[data-scroll]');
   while(vs){keepInView(el,vs);vs=vs.parentElement&&vs.parentElement.closest('[data-scroll]')}
   if($('#stage').classList.contains('lib')&&(el.closest('header')||el.closest('#libCont')))$('#lib').scrollTop=0;
-  if($('#stage').classList.contains('wr')&&(el.closest('header')||el.closest('#wrBtns')))$('#wr').scrollTop=0}
+  if($('#stage').classList.contains('wr')&&(el.closest('header')||el.closest('#wrBtns')))$('#wr').scrollTop=0;
+  if($('#stage').classList.contains('fbt')&&el.closest('header'))$('#fbt').scrollTop=0}
 /* scroll a list just enough to keep the focused row away from its edges */
 function keepInView(el,sc){
   const pad=(+sc.dataset.pad||24)*SCALE, r=el.getBoundingClientRect(), q=sc.getBoundingClientRect();
@@ -4536,19 +4537,21 @@ const sameDay=(a,b)=>{const x=new Date(a),y=new Date(b);return x.getFullYear()==
 const lgOrder=lg=>{const i=FBT_LEAGUES.findIndex(x=>x[0]===lg);return i<0?99:i};
 function fbtBuild(){
   const now=Date.now(),tom=addDays(new Date(),1);
-  const by=(a,b)=>a.date-b.date||lgOrder(a.lg)-lgOrder(b.lg);
+  /* Premier League, Championship, League One and League Two always come first, in that order */
+  const top=m=>{const i=['eng.1','eng.2','eng.3','eng.4'].indexOf(m.lg);return i<0?9:i};
+  const by=(a,b)=>top(a)-top(b)||a.date-b.date||lgOrder(a.lg)-lgOrder(b.lg);
   const g=FBT.games;
   const rows=[
-    {t:'Live now',items:g.filter(m=>m.state==='in').sort((a,b)=>lgOrder(a.lg)-lgOrder(b.lg)||a.date-b.date)},
+    {t:'Live now',items:g.filter(m=>m.state==='in').sort((a,b)=>top(a)-top(b)||lgOrder(a.lg)-lgOrder(b.lg)||a.date-b.date)},
     {t:'Later today',items:g.filter(m=>m.state==='pre'&&sameDay(m.date,now)).sort(by)},
     {t:'Tomorrow',items:g.filter(m=>m.state==='pre'&&sameDay(m.date,tom)).sort(by)},
     {t:'This week',items:g.filter(m=>m.state==='pre'&&m.date>addDays(new Date(new Date().setHours(23,59,59)),1).getTime()).sort(by)},
-    {t:'Results',items:g.filter(m=>m.state==='post'&&now-m.date<36*3600e3).sort((a,b)=>b.date-a.date)},
+    {t:'Results',items:g.filter(m=>m.state==='post'&&now-m.date<36*3600e3).sort((a,b)=>top(a)-top(b)||b.date-a.date)},
   ].filter(r=>r.items.length);
   const a=document.activeElement,keep=a&&a.dataset.fi!=null&&$('#fbt').contains(a)?FBT.items[+a.dataset.fi]:null;
   FBT.items=[];let h='';
   rows.forEach((r,ri)=>{
-    h+=`<section><div class="lh">${esc(r.t)}<small>${r.items.length} game${r.items.length>1?'s':''}</small></div><div class="wrrow fbrow" data-row="${ri}">`;
+    h+=`<section><div class="lh">${esc(r.t)}<small>${r.items.length} game${r.items.length>1?'s':''}</small></div><div class="wrrow fbrow" data-row="${ri}" data-scroll="x" data-pad="110">`;
     r.items.forEach(m=>{h+=fbtCard(m,FBT.items.length);FBT.items.push(m)});
     h+='</div></section>';
   });
