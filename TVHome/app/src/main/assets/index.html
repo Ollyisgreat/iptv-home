@@ -747,6 +747,45 @@ html.vid #bento{visibility:hidden;opacity:0!important;transform:translateX(-4000
 .bta.add svg{width:30px;height:30px;stroke:#fff;stroke-width:2.5;fill:none;opacity:.8}
 .bta.on{box-shadow:inset 0 0 0 4px #fff;transform:scale(.97)}
 
+
+/* ---------- Bento: clearer focus ---------- */
+.btt:after{content:"";position:absolute;inset:0;border-radius:inherit;border:5px solid transparent;pointer-events:none;z-index:6;transition:border-color .15s}
+.btt.on:after{border-color:#fff}
+.btt.on{transform:scale(1.03);box-shadow:0 0 0 3px rgba(255,255,255,.5),0 0 70px rgba(255,255,255,.35),0 30px 60px rgba(0,0,0,.55)}
+.btl:after,.bta:after{content:"";position:absolute;inset:0;border-radius:inherit;border:4px solid transparent;pointer-events:none;z-index:3}
+.btl.on:after,.bta.on:after{border-color:#fff;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35)}
+.btl.on{box-shadow:none;transform:translateY(-4px)}
+.btlib.on .btl:not(.on),.btapps.on .bta:not(.on){opacity:.5;filter:saturate(.7)}
+.btl,.bta{transition:opacity .2s,transform .2s,filter .2s}
+.bta.on{transform:scale(1.04);box-shadow:0 10px 24px rgba(0,0,0,.45)}
+.btlw{padding-top:4px}
+/* ---------- Bento: the match screen and menus ---------- */
+.fgvs{display:none}
+html[data-theme="bento"] #fbgame{background:#0c0f1a;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:hidden}
+html[data-theme="bento"] #fbgame:before{content:"";position:absolute;inset:-200px;filter:blur(30px);background:
+  radial-gradient(600px 420px at 20% 20%,rgba(64,224,208,.5),transparent 70%),radial-gradient(700px 500px at 75% 15%,rgba(155,92,255,.5),transparent 70%),
+  radial-gradient(800px 500px at 60% 95%,rgba(255,94,138,.4),transparent 70%),radial-gradient(600px 500px at 5% 95%,rgba(79,124,255,.45),transparent 70%)}
+html[data-theme="bento"] .fgvs{position:absolute;left:70px;top:70px;bottom:70px;width:1000px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  border-radius:40px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);color:#fff;font-family:Inter,system-ui,sans-serif}
+.fgvs:empty{display:none!important}
+.fgvs small{font-size:20px;font-weight:700;letter-spacing:3px;text-transform:uppercase;opacity:.8}
+.fgvs .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#ff3b30;margin-right:10px;box-shadow:0 0 12px #ff3b30}
+.fgvs .row{display:flex;align-items:center;gap:40px;margin:30px 0}
+.fgvs .tm{width:280px;text-align:center;font-size:30px;font-weight:800;line-height:1.2}
+.fgvs .cr{display:grid;place-items:center;width:170px;height:170px;margin:0 auto 20px}
+.fgvs .cr img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 8px 20px rgba(0,0,0,.45))}
+.fgvs .cr i{width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-style:normal;font-size:44px;font-weight:900}
+.fgvs .mid{text-align:center;min-width:220px}
+.fgvs .mid b{display:block;font-size:110px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-3px;line-height:1}
+.fgvs .mid span{display:block;font-size:24px;font-weight:600;opacity:.8;margin-top:10px}
+.fgvs p{font-size:19px;opacity:.6}
+html[data-theme="bento"] .pm{top:70px;bottom:70px;right:70px;border-radius:40px;background:rgba(22,24,44,.72);border:1px solid rgba(255,255,255,.15);
+  -webkit-backdrop-filter:blur(40px) saturate(1.4);backdrop-filter:blur(40px) saturate(1.4);box-shadow:0 30px 80px rgba(0,0,0,.5);color:#fff;font-family:Inter,system-ui,sans-serif}
+html[data-theme="bento"] .fgpanel{width:720px}
+html[data-theme="bento"] .mi{border-radius:20px}
+html[data-theme="bento"] .mi:focus{background:#fff;color:#111;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+html[data-theme="bento"] .mhead{color:rgba(255,255,255,.65)}
+
 /* ---------- video modes: the native player is drawn *behind* the page ---------- */
 html{--gbg:#eef0f4;--gpanel:rgba(0,0,0,.045);--bgA:rgba(231,233,238,.82)}
 html[data-theme="midnight"]{--gbg:#080c1c;--gpanel:rgba(120,140,255,.06);--bgA:rgba(7,10,22,.82)}
@@ -1147,7 +1186,7 @@ html.playing #gHole .pv{display:none}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v35</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v36</small></h2>
       <h3>Jellyfin server</h3>
       <label class="f">Server address</label>
       <input class="in" data-f id="sServer" placeholder="http://192.168.1.20:8096" inputmode="url">
@@ -1297,6 +1336,7 @@ html.playing #gHole .pv{display:none}
 
   <!-- full-screen live TV -->
   <div class="layer" id="fbgame">
+    <div class="fgvs" id="fgVs"></div>
     <div class="pm fgpanel"><div class="pmt" id="fgTitle"></div><div class="fgsub" id="fgSub"></div><div class="glist" id="fgList" data-scroll data-pad="140"></div></div>
   </div>
   <div class="layer player" id="live">
@@ -4802,6 +4842,11 @@ function openGame(m,ret){
   $('#fgTitle').textContent=`${m.h.n} v ${m.a.n}`;
   const lg=FBT_LGNAME[m.lg]||'';
   $('#fgSub').textContent=[lg,m.state==='in'?`${m.clock||'LIVE'} · ${m.h.sc}–${m.a.sc}`:m.state==='post'?`FT ${m.h.sc}–${m.a.sc}`:dayHm(m.date)].filter(Boolean).join(' · ');
+  const crest=t=>t.logo?`<img src="${esc(t.logo)}" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'${esc((t.ab||t.n).slice(0,3))}'}))">`:`<i>${esc((t.ab||t.n).slice(0,3))}</i>`;
+  const live=m.state==='in',post=m.state==='post';
+  $('#fgVs').innerHTML=`<small>${live?'<b class="dot"></b>':''}${esc(lg)}</small><div class="row"><div class="tm"><span class="cr">${crest(m.h)}</span>${esc(m.h.n)}</div>`
+    +`<div class="mid"><b>${live||post?`${m.h.sc==null?0:m.h.sc}–${m.a.sc==null?0:m.a.sc}`:esc(hm(m.date))}</b><span>${live?esc(m.clock||'LIVE'):post?'Full time':esc(sameDay(m.date,Date.now())?'Today':dayHm(m.date))}</span></div>`
+    +`<div class="tm"><span class="cr">${crest(m.a)}</span>${esc(m.a.n)}</div></div><p>Pick a channel on the right · ★ Follow keeps this game in your guide</p>`;
   $('#fbgame').classList.add('open');
   fgRender(null,true);
   fbtFind(m,res=>{if(seq!==FBT.gameSeq)return;FBT.cur.res=res;FBT.cur.stop=res;fgRender(res)});
@@ -4882,6 +4927,7 @@ function fbtSearch(q,seq){
 }
 /* a club: its live / next games; OK on one searches for that game */
 async function openTeam(t,ret){
+  $('#fgVs').innerHTML='';
   const seq=++FBT.gameSeq;FBT.cur={team:t};FBT.ret=ret||document.activeElement;
   $('#fgTitle').textContent=t.full||t.n;$('#fgSub').textContent=FBT_LGNAME[t.lg]||'';
   $('#fbgame').classList.add('open');
