@@ -14,8 +14,22 @@ android {
         applicationId = "com.tvhome.launcher"
         minSdk = 22          // Fire OS 5 and newer
         targetSdk = 34
-        versionCode = 40
-        versionName = "40"
+        versionCode = 41
+        versionName = "41"
+    }
+
+    buildFeatures { buildConfig = true }
+
+    // two apps from one code base: the Fire TV launcher, and a touch version for tablets
+    flavorDimensions += "device"
+    productFlavors {
+        create("tv") {
+            dimension = "device"
+        }
+        create("tablet") {
+            dimension = "device"
+            applicationId = "com.tvhome.tablet"
+        }
     }
 
     // one fixed key, so APKs built on GitHub install over each other

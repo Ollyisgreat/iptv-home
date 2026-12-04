@@ -222,6 +222,16 @@ class Bridge(private val act: Activity) {
         return false
     }
 
+    /** "tv" (Fire TV launcher) or "tablet" (touch build), so the page can lay itself out */
+    @JavascriptInterface
+    fun formFactor(): String = BuildConfig.FLAVOR
+
+    /** Back on the tablet's home screen: leave the app like any other */
+    @JavascriptInterface
+    fun exitApp() {
+        act.runOnUiThread { act.moveTaskToBack(true) }
+    }
+
     @JavascriptInterface
     fun openSystemSettings() {
         act.runOnUiThread {
