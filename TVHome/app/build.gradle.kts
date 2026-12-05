@@ -14,8 +14,8 @@ android {
         applicationId = "com.tvhome.launcher"
         minSdk = 22          // Fire OS 5 and newer
         targetSdk = 34
-        versionCode = 42
-        versionName = "42"
+        versionCode = 43
+        versionName = "43"
     }
 
     buildFeatures { buildConfig = true }

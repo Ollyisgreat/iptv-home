@@ -1353,7 +1353,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v42</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v43</small></h2>
       <h3>Jellyfin server</h3>
       <label class="f">Server address</label>
       <input class="in" data-f id="sServer" placeholder="http://192.168.1.20:8096" inputmode="url">
@@ -4108,15 +4108,22 @@ function fbParse(e,lg){
 }
 async function fbFetch(lg,from,days){
   const one=async dates=>{const r=await getJSON(`${ESPN}${lg}/scoreboard?`+qs({dates}),{},15000);return ((r&&r.events)||[]).map(e=>fbParse(e,lg))};
-  if(days<=1)return one(ymd(from));
-  try{return await one(ymd(from)+'-'+ymd(addDays(from,days-1)))}
-  catch(e){
-    /* the date-range form failed: ask day by day instead */
+  const seen=new Set(),uniq=l=>l.filter(m=>!seen.has(m.id)&&seen.add(m.id));
+  const byDay=async()=>{
     const rs=await Promise.allSettled(Array.from({length:days},(_,i)=>one(ymd(addDays(from,i)))));
-    const ok=rs.filter(r=>r.status==='fulfilled');
-    if(!ok.length)throw rs[0].reason||e;
-    const seen=new Set();return ok.flatMap(r=>r.value).filter(m=>!seen.has(m.id)&&seen.add(m.id));
-  }
+    const ok=rs.filter(r=>r.status==='fulfilled');if(!ok.length)throw rs[0].reason||new Error('offline');
+    return uniq(ok.flatMap(r=>r.value));
+  };
+  /* ESPN's date-range form ("20261205-20261212") now answers with no games at all (and no error),
+     so: a day or two = one request per day; a week = one request per month, trimmed to the week */
+  if(days<=2)return byDay();
+  const start=new Date(from);start.setHours(0,0,0,0);
+  const end=addDays(start,days).getTime();
+  const months=[...new Set(Array.from({length:days},(_,i)=>ymd(addDays(start,i)).slice(0,6)))];
+  const rs=await Promise.allSettled(months.map(one));
+  const ok=rs.filter(r=>r.status==='fulfilled');
+  if(!ok.length)return byDay();
+  return uniq(ok.flatMap(r=>r.value)).filter(m=>m.date>=start.getTime()&&m.date<end);
 }
 const isFollowed=id=>FB.follow.some(f=>f.id===id);
 function fbStatus(m){
