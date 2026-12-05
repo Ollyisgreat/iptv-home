@@ -1052,6 +1052,16 @@ html.playing #gHole .pv{display:none}
 .vpaused svg{width:60px;height:60px;fill:#fff}
 #vod.paused .vpaused{display:grid}
 
+/* picture-in-picture: the corner window (the page has a hole cut where the video shows) */
+#pip{display:none;position:absolute;z-index:95;pointer-events:none}
+html.pip #pip{display:block}
+html.pip,html.pip body{background:transparent!important}
+#pipHole{border-radius:16px;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 24px 60px rgba(0,0,0,.55)}
+#pipCap{margin-top:12px;display:inline-flex;max-width:100%;align-items:center;gap:12px;height:42px;padding:0 16px 0 8px;border-radius:21px;background:rgba(10,12,22,.82);color:#fff;font-size:20px}
+#pipCap i{font-style:normal;font-size:13px;font-weight:800;letter-spacing:1px;padding:5px 9px;border-radius:12px;background:#ff3b30}
+#pipCap i.jf{background:#6b4cff}
+#pipCap b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pipCap span{font-size:16px;opacity:.6;white-space:nowrap}
 /* =====================================================================
    Tablet (TV Home Tablet APK): touch home screen, app bar, player controls
    ===================================================================== */
@@ -1343,7 +1353,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v41</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v42</small></h2>
       <h3>Jellyfin server</h3>
       <label class="f">Server address</label>
       <input class="in" data-f id="sServer" placeholder="http://192.168.1.20:8096" inputmode="url">
@@ -1550,6 +1560,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- option / track menus (used by both players and long-press menus) -->
   <div class="layer player" id="pmenu"><div class="pm"><div class="pmt" id="pmTitle"></div><div class="glist" id="pmList" data-scroll data-pad="80"></div></div></div>
 
+  <div id="pip"><div id="pipHole"></div><div id="pipCap"></div></div>
   <div id="toast"></div>
   <div id="fbAlert"></div>
 </div>
@@ -2544,6 +2555,7 @@ document.addEventListener('mousedown',e=>{const f=e.target.closest('[data-f]');i
 
 /* called from Android for MENU (≡) key, and by long-pressing OK */
 window.tvMenu=function(fromKey){
+  if(fromKey&&PIP.on&&!['live','vod','pmenu'].includes(topLayer().id)){pipMenu();return}
   if(!fromKey&&TY.on&&topLayer().id==='stage'&&typoHold())return;
   if(!fromKey&&GL.on&&topLayer().id==='stage'&&glassHold())return;
   if(!fromKey&&MD.on&&topLayer().id==='stage'&&midHold())return;
@@ -2567,6 +2579,7 @@ window.tvBack=function(){
 };
 /* Home button (remapped to TV Home): close everything and land on Explore */
 window.tvHome=function(){
+  setTimeout(()=>{if(PIP.on)pipPlace()},50);
   if(V.active)exitVod();
   if(M.stack.length)closeMenu(true);
   if($('#live').classList.contains('open')){$('#live').classList.remove('open');hideOsd();closeSide()}
@@ -2587,6 +2600,10 @@ window.tvHome=function(){
 };
 /* media keys from the remote (play/pause, ff, rewind, channel up/down…) */
 window.tvKey=function(name,rep){
+  if(PIP.on&&!['live','vod','pmenu'].includes(topLayer().id)){
+    if(name==='playpause'||name==='play'||name==='pause'){PP.toggle();return}
+    if(PIP.kind==='vod'&&(name==='ff'||name==='rw')){const st=PP.state();PP.seek((st.pos||0)+(name==='ff'?30e3:-10e3));return}
+  }
   if(routeKey(name,rep>0))return;
   if(topLayer().id!=='stage')return;
   if(name==='guide'){openGuide();return}
@@ -2596,6 +2613,7 @@ window.tvKey=function(name,rep){
   if((name==='playpause'||name==='play')&&el&&el.dataset.wi!=null&&el.closest('#wr'))wrGo(WR.items[+el.dataset.wi]);
 };
 window.tvResume=function(){
+  if(PIP.on){if(PIP.kind==='live'&&PIP.ch)PP.play(pipLiveOpts(PIP.ch));else PP.resume();pipPlace()}
   if(LP.bg&&LP.ch){LP.bg=false;startLive(LP.ch,{catchup:LP.catchup})}
   if(V.active){showUI(true);return}
   if(topLayer().id==='stage'){load(tab);loadCounts();renderStats();if(GL.on)glassLoad();if(MD.on)mdLoad(true);if(BT.on)btLoad(true);if(TB.on)tbLoad(true)}
@@ -3358,6 +3376,7 @@ function liveOptions(){
     LIVE.load(true).then(()=>{toast(`Channels refreshed · ${LIVE.all.length.toLocaleString()} channels`);if(LP.ch)LP.ch=resolveCh(LP.ch);LP.list=LP.list.map(resolveCh);showOsd()})
       .catch(e=>toast('Couldn\'t refresh channels: '+e.message));
   }});
+  items.unshift(...pipItems());
   menu(c.n,liveTop(c).concat([{header:'Options'}],items));
   M.stack[M.stack.length-1].live=true;
   /* the football list fills in once today's games and streams have been found */
@@ -3630,6 +3649,7 @@ function savePref(kind,s){
 }
 async function playItem(it,{fromStart}={}){
   if(!it)return;
+  if(PIP.on&&PIP.kind==='vod')pipClose();
   if(V.active)stopSession();
   Object.assign(V,{active:true,item:it,ms:null,msId:null,psid:null,method:'',streams:[],audio:null,sub:null,next:null,nextShown:false,nextDismissed:false,
     segs:[],ended:false,fellBack:false,err:'',ready:false,scrub:null,dur:(it.RunTimeTicks||0)/1e4,lastRep:0,lastPwr:null,t0:Date.now()});
@@ -3853,6 +3873,7 @@ function setSub(s){
 function vodMore(){
   const st=P.state(),sp=st.speed||1;
   return{title:'More',items:[
+    ...pipItems(),
     {label:'Picture',sub:(RESIZE.find(r=>r[0]===(S.resize||'fit'))||RESIZE[0])[1],menu:resizeMenu},
     {label:'Playback speed',sub:sp+'×',menu:()=>({title:'Playback speed',items:[0.75,1,1.25,1.5,2].map(x=>({label:x+'×',sel:Math.abs(x-sp)<.01,fn:()=>P.speed(x)}))})},
     {label:'⚽ Live scores',fn:()=>openFootball({side:true})},
@@ -6044,6 +6065,237 @@ if(TABLET){
   /* messages show above the home screen too */
   document.body.appendChild($('#toast'));document.body.appendChild($('#fbAlert'));
 }
+
+
+/* =====================================================================
+   Picture-in-picture (Fire TV): a second, smaller player in a corner.
+   Put what you're watching (Jellyfin or IPTV) in the corner and browse,
+   or watch one thing full screen with the other in the corner, and swap.
+   The corner player is a second native ExoPlayer drawn above the main one;
+   the page cuts a window in itself where it sits.
+   ===================================================================== */
+const NPP=(typeof window.NativePip!=='undefined')?window.NativePip:null;
+const PIP_SIZES={s:['Small',420],m:['Medium',580],l:['Large',780]};
+const PIP_CORNERS={br:'Bottom right',bl:'Bottom left',tr:'Top right',tl:'Top left'};
+const PIP=Object.assign({on:false,kind:null,ch:null,vod:null,size:'m',corner:'br',vol:-1,errT:0},(()=>{const p=store.get('pip',{});return{size:PIP_SIZES[p.size]?p.size:'m',corner:PIP_CORNERS[p.corner]?p.corner:'br'}})());
+/* the corner player: native when on the Fire TV, a <video> when previewing in a browser */
+const PP=(function(){
+  let h5=null;const ls=[];
+  const ev=e=>ls.forEach(f=>{try{f(e)}catch(x){console.error(x)}});
+  window.__pip=s=>{let e;try{e=JSON.parse(s)}catch(x){return}ev(e)};
+  function vid(){
+    if(h5)return h5;
+    h5=document.createElement('video');h5.id='pipv';h5.autoplay=true;document.body.appendChild(h5);
+    h5.addEventListener('ended',()=>ev({type:'ended'}));
+    h5.addEventListener('error',()=>{if(h5.getAttribute('src'))ev({type:'error',msg:'This browser can\'t play this stream'})});
+    return h5;
+  }
+  return{
+    on(f){ls.push(f)},
+    play(o){if(NPP){NPP.play(JSON.stringify(o));return}const v=vid();v.style.display='block';v.src=o.url;if(o.startMs)v.currentTime=o.startMs/1000;v.play().catch(()=>{})},
+    stop(){if(NPP){NPP.stop();return}if(h5){h5.pause();h5.removeAttribute('src');h5.load();h5.style.display='none'}},
+    toggle(){if(NPP){NPP.toggle();return}if(h5){if(h5.paused)h5.play().catch(()=>{});else h5.pause()}},
+    resume(){if(NPP)NPP.resume();else if(h5)h5.play().catch(()=>{})},
+    seek(ms){ms=Math.max(0,Math.round(ms));if(NPP)NPP.seekTo(ms);else if(h5)h5.currentTime=ms/1000},
+    vol(v){if(NPP){try{NPP.setVolume(v)}catch(e){}}else if(h5)h5.muted=v<=0},
+    state(){
+      if(NPP){try{return JSON.parse(NPP.state())}catch(e){return{st:1}}}
+      if(!h5||!h5.getAttribute('src'))return{st:1};
+      return{st:h5.readyState<3?2:3,pwr:!h5.paused,pos:h5.currentTime*1000,dur:isFinite(h5.duration)?h5.duration*1000:-1};
+    },
+    rect(el){
+      const r=el.getBoundingClientRect(),de=document.documentElement,W=de.clientWidth||innerWidth,H=de.clientHeight||innerHeight,f=(v,t)=>Math.round(v/t*10000);
+      if(NPP)NPP.setRectFrac(f(r.left,W),f(r.top,H),f(r.width,W),f(r.height,H));
+      else Object.assign(vid().style,{position:'fixed',zIndex:500,left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',background:'#000',borderRadius:'12px',objectFit:'contain'});
+    },
+  };
+})();
+/* remember what the main player was last asked to play (to move a Jellyfin stream into the corner) */
+{const play0=P.play;P.play=o=>{P.last=o;play0(o)}}
+
+const pipName=()=>!PIP.on?'':PIP.kind==='live'?(PIP.ch&&PIP.ch.n)||'Live TV':(()=>{const it=PIP.vod&&PIP.vod.item;if(!it)return'Jellyfin';return it.Type==='Episode'?`${it.SeriesName||''} · S${it.ParentIndexNumber||1} E${it.IndexNumber||'?'}`:it.Name})();
+function pipGeom(){
+  const w=PIP_SIZES[PIP.size][1],h=Math.round(w*9/16),m=54,cap=52;
+  const x=PIP.corner[1]==='r'?1920-m-w:m;
+  const y=PIP.corner[0]==='b'?1080-m-h-cap:m+(document.documentElement.classList.contains('full')?0:20);
+  return{x,y,w,h};
+}
+/* cut the window in the page and put the corner player in it */
+function pipPlace(){
+  const st=$('#stage'),box=$('#pip');
+  if(!PIP.on){st.style.clipPath='';st.style.webkitClipPath='';return}
+  const {x,y,w,h}=pipGeom(),r=16;
+  Object.assign(box.style,{left:x+'px',top:y+'px',width:w+'px'});$('#pipHole').style.height=h+'px';
+  const round=`M${x+r} ${y}H${x+w-r}A${r} ${r} 0 0 1 ${x+w} ${y+r}V${y+h-r}A${r} ${r} 0 0 1 ${x+w-r} ${y+h}H${x+r}A${r} ${r} 0 0 1 ${x} ${y+h-r}V${y+r}A${r} ${r} 0 0 1 ${x+r} ${y}Z`;
+  const cp=CSS.supports&&CSS.supports('clip-path','path(evenodd, "M0 0H1Z")')?`path(evenodd, "M0 0H1920V1080H0Z ${round}")`
+    :`polygon(evenodd, 0 0, 1920px 0, 1920px 1080px, 0 1080px, 0 0, ${x}px ${y}px, ${x}px ${y+h}px, ${x+w}px ${y+h}px, ${x+w}px ${y}px, ${x}px ${y}px)`;
+  st.style.clipPath=cp;st.style.webkitClipPath=cp;
+  PP.rect($('#pipHole'));requestAnimationFrame(()=>PP.rect($('#pipHole')));
+}
+function pipCap(){
+  if(!PIP.on)return;
+  const live=PIP.kind==='live';
+  $('#pipCap').innerHTML=`<i class="${live?'lv':'jf'}">${live?'LIVE':'JELLYFIN'}</i><b>${esc(pipName())}</b><span>≡ options</span>`;
+}
+/* sound follows the big picture; with nothing full screen the corner has it */
+function pipAudio(){
+  if(!PIP.on)return;
+  const v=(V.active||LP.ch)?0:1;
+  if(v!==PIP.vol){PIP.vol=v;PP.vol(v)}
+}
+function pipShow(){
+  PIP.on=true;PIP.vol=-1;document.documentElement.classList.add('pip');
+  pipCap();pipPlace();pipAudio();
+}
+function pipHide(){
+  PIP.on=false;PIP.kind=null;document.documentElement.classList.remove('pip');pipPlace();
+}
+const pipLiveOpts=c=>({url:liveUrl(c),live:true,ua:IP.ua,type:IP.fmt==='m3u8'?'hls':''});
+function pipPlayLive(c){
+  if(PIP.on&&PIP.kind==='vod')pipClose();
+  PIP.kind='live';PIP.ch=c;PIP.vod=null;
+  pipShow();PP.play(pipLiveOpts(c));
+}
+/* ---------- moving things between the big picture and the corner ---------- */
+/* the Jellyfin film/episode playing full screen goes to the corner (its Jellyfin session carries on) */
+function parkVod(){
+  const st=P.state(),pos=st.pos>0?st.pos:V.lastPos;
+  if(!P.last||!V.item)return null;
+  const o={...P.last,startMs:Math.max(0,Math.round(pos))};
+  PIP.vod={item:V.item,opts:o};
+  V.active=false;V.parked=true;V.seq++;
+  clearTimeout(V.uiT);clearTimeout(V.scrubT);hideNext();$('#vSkip').classList.remove('show');
+  $('#vod').classList.remove('open','ui','paused','scrub');
+  return o;
+}
+/* and back to full screen, from where the corner had got to */
+function unparkVod(pos){
+  const o={...PIP.vod.opts,startMs:Math.max(0,Math.round(pos))};
+  V.active=true;V.parked=false;V.ended=false;V.lastPos=o.startMs;V.t0=Date.now();
+  P.play(o);P.resize(S.resize||'fit');
+  $('#vod').classList.add('open');vmode('full');P.rect(null);showUI(true);
+}
+function closeLiveQuiet(){$('#live').classList.remove('open');hideOsd();closeSide();clearTimeout(LP.zt);LP.zi=null}
+/* ▣ shrink what's on screen into the corner and go back to browsing */
+function pipFromMain(){
+  if(V.active){
+    if(PIP.on)pipClose();
+    const o=parkVod();if(!o){toast('Can\'t move this to picture-in-picture');return}
+    P.stop();vmode('');
+    PIP.kind='vod';PIP.ch=null;pipShow();PP.play(o);
+    pipLand(V.ret);return;
+  }
+  if(LP.ch){
+    if(LP.catchup){toast('Catch-up can\'t go in picture-in-picture yet');return}
+    const c=LP.ch;closeLiveQuiet();P.stop();LP.ch=null;G.pv=null;vmode('');
+    pipPlayLive(c);
+    pipLand(G.open?null:LP.ret);
+  }
+}
+function pipLand(ret){
+  if(G.open){markPlaying&&markPlaying();focusEl(lastChRow()||$('#gCats .gc.sel'));return}
+  if(ovTheme()&&!homeOn()&&topLayer().id==='stage'){showHome();return}
+  focusEl(ret&&document.contains(ret)&&visible(ret)?ret:$('[data-card="0"]')||$('.tab.active'));
+}
+/* ⇄ swap the big picture and the corner */
+function pipSwap(){
+  if(!PIP.on)return;
+  const ps=PP.state(),ppos=ps.pos>0?ps.pos:0;
+  if(V.active){                                   // film full screen, channel in the corner
+    if(PIP.kind!=='live')return;
+    const b=PIP.ch,o=parkVod();if(!o)return;
+    LP.list=LP.list&&LP.list.length?LP.list:[b];
+    startLive(b);openLiveFull(LP.from||'home');
+    PIP.kind='vod';pipShow();PP.play(o);return;
+  }
+  if(LP.ch&&!LP.catchup){                        // channel full screen
+    const a=LP.ch;
+    if(PIP.kind==='live'){const b=PIP.ch;startLive(b);showOsd();PIP.ch=a;pipShow();PP.play(pipLiveOpts(a));return}
+    closeLiveQuiet();LP.ch=null;unparkVod(ppos);
+    PIP.kind='live';PIP.ch=a;PIP.vod=null;pipShow();PP.play(pipLiveOpts(a));return;
+  }
+  pipFull();
+}
+/* ⤢ corner → full screen (nothing left in the corner) */
+function pipFull(){
+  if(!PIP.on)return;
+  const ps=PP.state(),pos=ps.pos>0?ps.pos:0,k=PIP.kind;
+  PP.stop();
+  if(k==='vod'){if(!V.ret)V.ret=document.activeElement;pipHide();unparkVod(pos);return}
+  const c=PIP.ch;pipHide();
+  if(!LP.list||!LP.list.some(x=>x.id===c.id))LP.list=[c];
+  LP.ret=document.activeElement;startLive(c);openLiveFull(G.open?'guide':'home');
+}
+/* ✕ close the corner */
+function pipClose(){
+  if(!PIP.on)return;
+  if(PIP.kind==='vod'&&PIP.vod){
+    const ps=PP.state(),pos=ps.pos>0?ps.pos:PIP.vod.opts.startMs||0;
+    if(V.parked&&V.item===PIP.vod.item){report('stopped',pos);stopTranscode();clearInterval(V.cdT);V.parked=false}
+  }
+  PP.stop();pipHide();PIP.ch=null;PIP.vod=null;
+  if(ovTheme()&&homeOn())setTimeout(()=>{if(BT.on)btLoad(true);if(MD.on)mdLoad(true)},600);
+}
+function pipSave(){store.set('pip',{size:PIP.size,corner:PIP.corner})}
+function pipSetMenu(){
+  return{title:'Picture-in-picture',items:[
+    {header:'Size'},...Object.entries(PIP_SIZES).map(([k,[l]])=>({label:l,sel:PIP.size===k,fn:()=>{PIP.size=k;pipSave();pipPlace();toast('Picture-in-picture: '+l.toLowerCase())}})),
+    {header:'Position'},...Object.entries(PIP_CORNERS).map(([k,l])=>({label:l,sel:PIP.corner===k,fn:()=>{PIP.corner=k;pipSave();pipPlace()}})),
+  ]};
+}
+/* a channel to show in the corner: favourites, recently watched, and today's football streams */
+function pipChanMenu(){
+  const seen=new Set(),out=[];
+  const add=(c,sub)=>{if(!c||seen.has(c.id)||(LP.ch&&LP.ch.id===c.id))return;seen.add(c.id);out.push({label:c.n,sub,fn:()=>pipPlayLive(c)})};
+  const games=(FM.matches||[]).filter(x=>x.chans.length);
+  if(games.length){out.push({header:'⚽ Football today'});games.slice(0,8).forEach(x=>add(x.chans[0].c,`${x.m.h.n} v ${x.m.a.n} · ${x.m.state==='in'?(x.m.clock||'LIVE'):hm(x.m.date)}`))}
+  const fl=favs().map(resolveCh).filter(Boolean);if(fl.length){out.push({header:'★ Favourites'});fl.forEach(c=>add(c,''))}
+  const rl=recents().map(resolveCh).filter(Boolean).slice(0,12);if(rl.length){out.push({header:'Recently watched'});rl.forEach(c=>add(c,''))}
+  if(!out.some(x=>!x.header))out.push({label:'No channels yet',sub:'Favourite or watch a channel first',fn:()=>{}});
+  return{title:'Channel in the corner',items:out};
+}
+/* the picture-in-picture part of the players' ≡ menus */
+function pipItems(){
+  if(TABLET)return [];
+  const out=[];
+  if(PIP.on){
+    out.push({label:'⇄ Swap with the corner',sub:pipName(),fn:pipSwap});
+    if(ipOn())out.push({label:'▣ Change the corner channel',menu:pipChanMenu});
+    out.push({label:'Corner size & position',sub:`${PIP_SIZES[PIP.size][0]} · ${PIP_CORNERS[PIP.corner]}`,menu:pipSetMenu});
+    out.push({label:'✕ Close the corner picture',fn:pipClose});
+  }else{
+    if(V.active||(LP.ch&&!LP.catchup))out.push({label:'▣ Picture-in-picture',sub:'Shrink this to a corner and keep browsing',fn:pipFromMain});
+    if(ipOn())out.push({label:'▣ Add a channel in the corner',sub:'Watch a second channel in a small window',menu:pipChanMenu});
+  }
+  return out;
+}
+/* ≡ while browsing with something in the corner */
+function pipMenu(){
+  const st=PP.state();
+  menu(pipName(),[
+    {label:'⤢ Full screen',fn:pipFull},
+    {label:st.pwr===false?'▶ Play':'❚❚ Pause',fn:()=>PP.toggle()},
+    ...(PIP.kind==='live'&&ipOn()?[{label:'▣ Change channel',menu:pipChanMenu}]:[]),
+    {label:'Size & position',sub:`${PIP_SIZES[PIP.size][0]} · ${PIP_CORNERS[PIP.corner]}`,menu:pipSetMenu},
+    {label:'✕ Close picture-in-picture',fn:pipClose},
+  ]);
+}
+PP.on(e=>{
+  if(!PIP.on)return;
+  if(e.type==='ended'){if(PIP.kind==='vod'){if(PIP.vod&&V.parked){report('stopped',V.dur||PP.state().dur);stopTranscode();V.parked=false}PIP.vod=null}PP.stop();pipHide();toast('Picture-in-picture finished');return}
+  if(e.type==='error'){
+    if(Date.now()-PIP.errT<4000)return;PIP.errT=Date.now();
+    toast((V.active||LP.ch)?'This Fire TV couldn\'t play a second video at the same time':'Couldn\'t play that in picture-in-picture');
+    pipClose();
+  }
+});
+/* keep the sound right, the window in place and Jellyfin up to date */
+let pipTick=0;
+setInterval(()=>{
+  if(!PIP.on)return;pipAudio();
+  if(++pipTick%30===0&&PIP.kind==='vod'&&V.parked&&PIP.vod){const st=PP.state();if(st.pos>0)report('progress',st.pos)}
+},1000);
+setTimeout(()=>{const r0=window.__refit;window.__refit=()=>{if(r0)r0();if(PIP.on)pipPlace()}},0);
 
 /* ---------- go ---------- */
 renderDock();

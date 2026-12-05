@@ -29,6 +29,7 @@ class MainActivity : Activity() {
 
     private lateinit var web: WebView
     private lateinit var video: VideoPlayer
+    private lateinit var pip: VideoPlayer
 
     @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,6 +41,9 @@ class MainActivity : Activity() {
         root.setBackgroundColor(Color.BLACK)
         video = VideoPlayer(this) { js(it) }
         root.addView(video.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // picture-in-picture: a second player in a corner, above the main video
+        pip = VideoPlayer(this, { js(it) }, overlay = true, events = "__pip")
+        root.addView(pip.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         web = WebView(this)
         web.setBackgroundColor(Color.TRANSPARENT)
@@ -69,6 +73,7 @@ class MainActivity : Activity() {
         web.webChromeClient = WebChromeClient()
         web.addJavascriptInterface(Bridge(this), "Launcher")
         web.addJavascriptInterface(video, "NativePlayer")
+        web.addJavascriptInterface(pip, "NativePip")
         root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         setContentView(root)
         web.loadUrl(HOME)
@@ -83,10 +88,12 @@ class MainActivity : Activity() {
     override fun onStop() {
         super.onStop()
         video.onBackground()
+        pip.onBackground()
     }
 
     override fun onDestroy() {
         video.release()
+        pip.release()
         web.destroy()
         super.onDestroy()
     }

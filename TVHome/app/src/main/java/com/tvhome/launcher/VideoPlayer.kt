@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -44,7 +45,14 @@ import org.json.JSONObject
  * Every player call is posted to the main thread; state is read from snapshots.
  */
 @OptIn(UnstableApi::class)
-class VideoPlayer(private val act: Activity, private val js: (String) -> Unit) : Player.Listener {
+class VideoPlayer(
+    private val act: Activity,
+    private val js: (String) -> Unit,
+    /** the picture-in-picture player: drawn above the main video, never takes the sound focus */
+    private val overlay: Boolean = false,
+    /** JS function that receives this player's events */
+    private val events: String = "__np",
+) : Player.Listener {
 
     private val main = Handler(Looper.getMainLooper())
 
@@ -55,6 +63,8 @@ class VideoPlayer(private val act: Activity, private val js: (String) -> Unit) :
         isFocusable = false
         descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         visibility = View.GONE
+        // the corner player's surface sits above the main player's (both stay under the page)
+        if (overlay) (videoSurfaceView as? SurfaceView)?.setZOrderMediaOverlay(true)
         subtitleView?.apply {
             setApplyEmbeddedStyles(true)
             setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * 1.15f)
@@ -69,6 +79,7 @@ class VideoPlayer(private val act: Activity, private val js: (String) -> Unit) :
         .setReadTimeoutMs(25_000)
 
     private var player: ExoPlayer? = null
+    private var volume = 1f
     private var live = false
     private var retries = 0
     private var reconnecting = false
@@ -94,7 +105,7 @@ class VideoPlayer(private val act: Activity, private val js: (String) -> Unit) :
             .setAudioAttributes(AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                .build(), true)
+                .build(), !overlay)
             .setHandleAudioBecomingNoisy(true)
             .build()
         p.addListener(this)
@@ -151,6 +162,7 @@ class VideoPlayer(private val act: Activity, private val js: (String) -> Unit) :
         val start = o.optLong("startMs", 0)
         if (start > 0) p.setMediaItem(b.build(), start) else p.setMediaItem(b.build())
         p.setPlaybackSpeed(1f)
+        p.volume = volume
         p.playWhenReady = true
         p.prepare()
         view.visibility = View.VISIBLE
@@ -176,6 +188,7 @@ class VideoPlayer(private val act: Activity, private val js: (String) -> Unit) :
     @JavascriptInterface fun resume() { main.post { player?.let { if (it.playbackState == Player.STATE_IDLE) it.prepare(); it.play() } } }
     @JavascriptInterface fun toggle() { main.post { player?.let { if (it.playWhenReady) it.pause() else { if (it.playbackState == Player.STATE_IDLE) it.prepare(); it.play() } } } }
     @JavascriptInterface fun seekTo(ms: Long) { main.post { player?.seekTo(ms.coerceAtLeast(0)) } }
+    @JavascriptInterface fun setVolume(v: Double) { main.post { volume = v.toFloat().coerceIn(0f, 1f); player?.volume = volume } }
     @JavascriptInterface fun setSpeed(speed: Double) { main.post { player?.setPlaybackSpeed(speed.toFloat()) } }
 
     @JavascriptInterface fun state(): String = stateJson
@@ -276,6 +289,7 @@ class VideoPlayer(private val act: Activity, private val js: (String) -> Unit) :
     }
 
     fun release() {
+        awake.remove(this)
         main.removeCallbacksAndMessages(null)
         player?.release()
         player = null
@@ -351,7 +365,9 @@ class VideoPlayer(private val act: Activity, private val js: (String) -> Unit) :
         val p = player
         val on = p != null && view.visibility == View.VISIBLE && p.playWhenReady &&
             (reconnecting || p.playbackState == Player.STATE_BUFFERING || p.playbackState == Player.STATE_READY)
-        if (on) act.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // two players can be running: the screen stays on while either needs it
+        if (on) awake.add(this) else awake.remove(this)
+        if (awake.isNotEmpty()) act.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else act.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
@@ -413,11 +429,12 @@ class VideoPlayer(private val act: Activity, private val js: (String) -> Unit) :
     private fun emit(type: String, extra: JSONObject? = null) {
         val o = extra ?: JSONObject()
         o.put("type", type)
-        js("window.__np&&window.__np(${JSONObject.quote(o.toString())})")
+        js("window.$events&&window.$events(${JSONObject.quote(o.toString())})")
     }
 
     companion object {
         const val DEFAULT_UA = "TVHome/2.0 (Linux; Android) ExoPlayerLib"
         const val EMPTY_TRACKS = "{\"audio\":[],\"text\":[],\"video\":[]}"
+        private val awake = HashSet<VideoPlayer>()
     }
 }
