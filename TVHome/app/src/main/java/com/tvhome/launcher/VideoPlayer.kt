@@ -49,7 +49,7 @@ class VideoPlayer(
     private val act: Activity,
     private val js: (String) -> Unit,
     /** the picture-in-picture player: drawn above the main video, never takes the sound focus */
-    private val overlay: Boolean = false,
+    private val isPip: Boolean = false,
     /** JS function that receives this player's events */
     private val events: String = "__np",
 ) : Player.Listener {
@@ -64,7 +64,7 @@ class VideoPlayer(
         descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
         visibility = View.GONE
         // the corner player's surface sits above the main player's (both stay under the page)
-        if (overlay) (videoSurfaceView as? SurfaceView)?.setZOrderMediaOverlay(true)
+        if (isPip) (videoSurfaceView as? SurfaceView)?.setZOrderMediaOverlay(true)
         subtitleView?.apply {
             setApplyEmbeddedStyles(true)
             setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * 1.15f)
@@ -105,7 +105,7 @@ class VideoPlayer(
             .setAudioAttributes(AudioAttributes.Builder()
                 .setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                .build(), !overlay)
+                .build(), !isPip)
             .setHandleAudioBecomingNoisy(true)
             .build()
         p.addListener(this)

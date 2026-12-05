@@ -39,10 +39,10 @@ class MainActivity : Activity() {
         // Video sits underneath a transparent WebView, so the player UI is plain HTML
         val root = FrameLayout(this)
         root.setBackgroundColor(Color.BLACK)
-        video = VideoPlayer(this) { js(it) }
+        video = VideoPlayer(this, { js(it) })
         root.addView(video.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         // picture-in-picture: a second player in a corner, above the main video
-        pip = VideoPlayer(this, { js(it) }, overlay = true, events = "__pip")
+        pip = VideoPlayer(this, { js(it) }, isPip = true, events = "__pip")
         root.addView(pip.view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         web = WebView(this)
