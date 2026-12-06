@@ -1370,7 +1370,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v48</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v49</small></h2>
       <h3>App</h3>
       <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
       <div class="status" id="uStatus"></div>
@@ -4388,13 +4388,18 @@ const TEAM_ALIAS={'manchester united':['man utd','man united','manchester utd','
   'west ham united':['west ham'],'newcastle united':['newcastle'],'sheffield wednesday':['sheff wed','sheffield wed'],'sheffield united':['sheff utd','sheffield utd'],
   'queens park rangers':['qpr'],'west bromwich albion':['west brom','wba'],'afc bournemouth':['bournemouth'],'milton keynes dons':['mk dons'],'mk dons':['milton keynes'],
   'preston north end':['preston','pne'],'peterborough united':['peterborough','posh'],'crystal palace':['palace'],'leyton orient':['orient'],'afc wimbledon':['wimbledon'],
-  'tranmere rovers':['tranmere'],'bristol rovers':['bristol r'],'bristol city':['bristol c'],'oxford united':['oxford utd','oxford'],'cambridge united':['cambridge utd','cambridge']};
+  'tranmere rovers':['tranmere'],
+  'az alkmaar':['az','alkmaar'],'ajax amsterdam':['ajax'],'feyenoord rotterdam':['feyenoord'],'psv eindhoven':['psv'],'nec nijmegen':['nec','nijmegen'],'pec zwolle':['pec','zwolle'],
+  'go ahead eagles':['ga eagles','go ahead','gae'],'ado den haag':['ado','den haag'],'sc cambuur':['cambuur'],'fortuna sittard':['fortuna sittard','sittard'],'sparta rotterdam':['sparta'],
+  'willem ii':['willem 2','willem ii tilburg'],'heerenveen':['sc heerenveen'],'fc twente':['twente'],'fc utrecht':['utrecht'],'fc groningen':['groningen'],'heracles almelo':['heracles'],
+  'nac breda':['nac'],'rkc waalwijk':['rkc'],'roda jc kerkrade':['roda jc','roda'],'vvv venlo':['vvv','venlo'],'mvv maastricht':['mvv'],'fc volendam':['volendam'],'almere city':['almere'],
+  'fc emmen':['emmen'],'fc dordrecht':['dordrecht'],'fc den bosch':['den bosch'],'de graafschap':['graafschap'],'top oss':['oss'],'helmond sport':['helmond'],'vitesse':['vitesse arnhem'],'telstar':['sc telstar'],'excelsior':['excelsior rotterdam'],'bristol rovers':['bristol r'],'bristol city':['bristol c'],'oxford united':['oxford utd','oxford'],'cambridge united':['cambridge utd','cambridge']};
 const TEAM_SUFFIX=new Set(['fc','afc','united','utd','city','town','rovers','county','athletic','albion','wanderers','hotspur','argyle','alexandra','north','end','and','hove','rangers','dons']);
 const TEAM_AMBIG=new Set(['manchester','sheffield','bristol','nottingham','west','birmingham','oxford','cambridge','afc']);
 function teamVariants(t){
-  const out=new Set(),add=x=>{x=norm(x);if(x.length>=3)out.add(x)};
+  const out=new Set(),add=x=>{x=norm(x);if(x.length>=3||x==='az')out.add(x)};
   [t.full,t.n].forEach(x=>{if(!x)return;add(x);(TEAM_ALIAS[norm(x)]||[]).forEach(add);
-    const w=norm(x).split(' ').filter(y=>y!=='fc'&&y!=='afc');add(w.join(' '));
+    const w=norm(x).split(' ').filter(y=>y!=='fc'&&y!=='afc'&&y!=='sc'&&y!=='sv');add(w.join(' '));
     while(w.length>1&&TEAM_SUFFIX.has(w[w.length-1]))w.pop();
     const core=w.join(' ');if(core.length>=4&&!TEAM_AMBIG.has(core))add(core)});
   return [...out];
@@ -4429,7 +4434,9 @@ async function fmLoad(){
 /* league tags providers put on per-team channels, e.g. "Champ: Burnley", "L1: Bolton", "PL: Arsenal" */
 const FM_TAGS={'Premier League':'pl|epl|prem|premier league|premiership','Championship':'champ|championship|elc|efl champ|efl championship',
   'League One':'l1|league 1|league one|efl l1|efl 1|efl league one','League Two':'l2|league 2|league two|efl l2|efl 2|efl league two',
-  'National League':'nl|national league|vanarama|nat league'};
+  'National League':'nl|national league|vanarama|nat league',
+  'Eredivisie':'eredivisie|ere|ned|nl|nld|holland|dutch|netherlands|espn nl|espn|ziggo','Eerste Divisie':'eerste divisie|kkd|keuken kampioen|ned|nl|nld|holland|dutch|espn',
+  'KNVB Beker':'knvb|beker|ned|nl|nld|holland|dutch|espn|ziggo'};
 const FM_ANYTAG='efl|epl|ppv|event|events|match|matches|football|soccer';
 const tagRe=t=>new RegExp('(^| )('+t+')( |$)');
 const FM_TAGRE={};for(const k in FM_TAGS)FM_TAGRE[k]=tagRe(FM_TAGS[k]);
@@ -4460,11 +4467,13 @@ async function fmScan(){
   if(FM.scanning||!LIVE.ready||!FM.matches.length)return;
   FM.scanning=true;FM.scanT=Date.now();fmRender(true);
   try{
-    const sportRe=/sky ?sports|tnt|bt ?sport|premier ?sports|main event|efl|football|dazn|amazon|prime|viaplay|laliga|sport/i;
+    const sportRe=/sky ?sports|tnt|bt ?sport|premier ?sports|main event|efl|football|dazn|amazon|prime|viaplay|laliga|sport|espn|ziggo|eredivisie/i;
+    const dutch=FM.matches.some(x=>/^ned\./.test(x.m.lg)),nlRe=/\b(nl|ned|nld|netherlands|holland|dutch)\b/i;
+    const nlSport=c=>dutch&&(/eredivisie|ziggo/i.test(c.n)||(/espn/i.test(c.n)&&nlRe.test(c.n+' '+catName(c.cat))));
     const tvRe=/\b(bbc one|bbc 1|bbc two|bbc 2|itv ?1|itv ?4|channel 5|s4c|bbc scotland)\b/i;
     const ukRe=/\b(uk|gb|united kingdom|england|british|english)\b/i;
-    const score=c=>(/sky ?sports|tnt|main event|premier league|efl/i.test(c.n)?0:1)+(ukRe.test(c.n+' '+catName(c.cat))?0:2);
-    const cands=LIVE.all.filter(c=>sportRe.test(c.n)||tvRe.test(c.n)).sort((a,b)=>score(a)-score(b)).slice(0,150);
+    const score=c=>nlSport(c)?-1:(/sky ?sports|tnt|main event|premier league|efl/i.test(c.n)?0:1)+(ukRe.test(c.n+' '+catName(c.cat))?0:2);
+    const cands=LIVE.all.filter(c=>sportRe.test(c.n)||tvRe.test(c.n)).sort((a,b)=>score(a)-score(b)).slice(0,dutch?190:150);
     const first=Math.min(...FM.matches.map(x=>x.m.date))-3600e3,last=Math.max(...FM.matches.map(x=>x.m.date))+3*3600e3;
     let i=0;
     const work=async()=>{while(i<cands.length){const c=cands[i++];
@@ -5011,7 +5020,7 @@ const FBT_LEAGUES=[['eng.1','Premier League'],['eng.2','Championship'],['eng.3',
   ['eng.fa','FA Cup'],['eng.league_cup','Carabao Cup'],['sco.1','Scottish Premiership'],
   ['uefa.champions','Champions League'],['uefa.europa','Europa League'],['uefa.europa.conf','Conference League'],
   ['esp.1','La Liga'],['esp.2','La Liga 2'],['ita.1','Serie A'],['ita.2','Serie B'],['ger.1','Bundesliga'],['ger.2','2. Bundesliga'],
-  ['fra.1','Ligue 1'],['fra.2','Ligue 2'],['ned.1','Eredivisie'],['por.1','Primeira Liga'],['bel.1','Belgian Pro League'],['tur.1','Süper Lig'],
+  ['fra.1','Ligue 1'],['fra.2','Ligue 2'],['ned.1','Eredivisie'],['ned.2','Eerste Divisie'],['ned.cup','KNVB Beker'],['por.1','Primeira Liga'],['bel.1','Belgian Pro League'],['tur.1','Süper Lig'],
   ['gre.1','Greek Super League'],['aut.1','Austrian Bundesliga'],['sui.1','Swiss Super League'],['den.1','Danish Superliga'],
   ['nor.1','Eliteserien'],['swe.1','Allsvenskan']];
 const FBT_LGNAME=Object.fromEntries(FBT_LEAGUES);
@@ -5132,7 +5141,7 @@ async function fbtFind(m,onUpdate){
   const now=Date.now();
   if(m.state==='post'||m.date-now>18*3600e3){res.done=true;res.epgNote=m.state==='post'?'':'TV listings are checked from 18 hours before kick-off';onUpdate(res);return res}
   const home=FBT_HOME[m.lg.split('.')[0]]||'uk';
-  const pri=c=>{const k=fbtCountry(c)[0];return (k==='uk'?0:k===home?1:k==='us'||k==='ie'?2:3)+(/sky ?sports|tnt|main event|dazn|bein|espn|eleven|ziggo|movistar|canal|viaplay/i.test(c.n)?0:4)};
+  const pri=c=>{const k=fbtCountry(c)[0];if(home==='nl'&&k==='nl'&&/espn|ziggo|eredivisie/i.test(c.n))return -1;return (k==='uk'?0:k===home?1:k==='us'||k==='ie'?2:3)+(/sky ?sports|tnt|main event|dazn|bein|espn|eleven|ziggo|movistar|canal|viaplay/i.test(c.n)?0:4)};
   const cands=LIVE.all.filter(c=>FBT_SPORT.test(c.n)&&!/\b(radio|movies?|kids|music|news)\b/i.test(c.n)).sort((a,b)=>pri(a)-pri(b)).slice(0,220);
   res.scanning=true;res.total=cands.length;res.checked=0;onUpdate(res);
   const from=m.date-30*60e3,to=m.date+150*60e3,found=new Set(res.both.map(x=>x.c.id));
