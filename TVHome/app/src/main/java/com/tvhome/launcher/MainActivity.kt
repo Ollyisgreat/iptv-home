@@ -30,6 +30,7 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var video: VideoPlayer
     private lateinit var pip: VideoPlayer
+    private lateinit var updater: Updater
 
     @SuppressLint("SetJavaScriptEnabled", "AddJavascriptInterface")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,7 +72,8 @@ class MainActivity : Activity() {
         web.isFocusableInTouchMode = true
         web.webViewClient = WebViewClient()
         web.webChromeClient = WebChromeClient()
-        web.addJavascriptInterface(Bridge(this), "Launcher")
+        updater = Updater(this) { js(it) }
+        web.addJavascriptInterface(Bridge(this, updater), "Launcher")
         web.addJavascriptInterface(video, "NativePlayer")
         web.addJavascriptInterface(pip, "NativePip")
         root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -94,6 +96,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         video.release()
         pip.release()
+        if (::updater.isInitialized) updater.release()
         web.destroy()
         super.onDestroy()
     }
@@ -171,7 +174,7 @@ class MainActivity : Activity() {
 }
 
 /** Exposed to the home screen as window.Launcher */
-class Bridge(private val act: Activity) {
+class Bridge(private val act: Activity, private val updater: Updater) {
     private val pm get() = act.packageManager
 
     @JavascriptInterface
@@ -244,6 +247,16 @@ class Bridge(private val act: Activity) {
         }
         return false
     }
+
+    /** Settings → Check for updates */
+    @JavascriptInterface
+    fun appVersion(): Int = BuildConfig.VERSION_CODE
+
+    @JavascriptInterface
+    fun updateCheck() = updater.check()
+
+    @JavascriptInterface
+    fun updateInstall() = updater.install()
 
     /** "tv" (Fire TV launcher) or "tablet" (touch build), so the page can lay itself out */
     @JavascriptInterface

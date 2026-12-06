@@ -109,6 +109,11 @@ h1{font-size:78px;font-weight:600;letter-spacing:-1.8px;line-height:1}
 
 /* dialogs */
 .layer{position:absolute;inset:0;background:var(--overlay);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);display:none;z-index:10}
+/* Fast mode (Fire Stick): no live blur behind panels and no moving backgrounds; the GPU can't keep up with them */
+html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.lite .layer{background:linear-gradient(var(--overlay),var(--overlay)),var(--overlay)}
+html.lite .btaur,html.lite #fbgame:before{animation:none!important}
+html.lite .btt{background:rgba(30,34,52,.62)}
 .layer.open{display:block}
 .sheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--glass-strong);border:1.5px solid var(--glass-border);border-radius:40px;
   padding:46px 60px;box-shadow:0 40px 90px rgba(0,0,0,.3)}
@@ -624,6 +629,9 @@ html.vid #mid{visibility:hidden;opacity:0!important;transform:translateX(-4000px
 #mid .ph{font-size:22px;padding:16px}
 .mdch{flex:none;width:310px;height:112px;border-radius:18px;background:rgba(120,140,255,.08);border:1.5px solid rgba(140,160,255,.14);display:flex;align-items:center;gap:16px;padding:0 18px;transition:transform .2s,background .2s,box-shadow .2s}
 .mdch .lg{width:88px;height:60px;flex:none}
+.mdch .lg.tcr{background:rgba(255,255,255,.92)}
+.mdch .lg.tcr .ini{color:#222;font-weight:700}
+.mdch small.tlv{color:#ff6b62;font-weight:600}
 .mdch .li{flex:1;min-width:0}
 .mdch b{display:block;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mdch small{display:block;font-size:17px;color:#8d96b8;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -661,7 +669,7 @@ html.vid #bento{visibility:hidden;opacity:0!important;transform:translateX(-4000
 .btp svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .btp.cur{background:rgba(255,255,255,.22)}
 .btp.on{background:#fff;color:#111;transform:scale(1.08);box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.btp:nth-last-child(2){margin-left:auto}
+#btNav .btp.btsrch{margin-left:auto}
 .btgrid{position:absolute;left:70px;right:70px;top:120px;bottom:56px;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(4,1fr);gap:22px}
 .btt{position:relative;border-radius:32px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);
   -webkit-backdrop-filter:blur(30px) saturate(1.4);backdrop-filter:blur(30px) saturate(1.4);overflow:hidden;padding:26px;transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s}
@@ -1362,7 +1370,14 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v45</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v46</small></h2>
+      <h3>App</h3>
+      <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
+      <div class="status" id="uStatus"></div>
+      <div class="seg" id="sFx" style="margin-top:16px">
+        <button class="btn" data-f data-fx="lite">Fast (best on Fire Stick)</button>
+        <button class="btn" data-f data-fx="full">Full effects (blur &amp; moving backgrounds)</button>
+      </div>
       <h3>Jellyfin server</h3>
       <label class="f">Server address</label>
       <input class="in" data-f id="sServer" placeholder="http://192.168.1.20:8096" inputmode="url">
@@ -1635,6 +1650,9 @@ if(S.theme==='type')S.theme='midnight';   // the Type theme was removed
 if(TABLET)S.theme='bento';                 // tablet: its own home screen, dark pages
 saveS();
 document.documentElement.dataset.theme=S.theme;
+const fxMode=()=>S.fx||(typeof TABLET!=='undefined'&&TABLET?'full':'lite');
+function fxApply(){document.documentElement.classList.toggle('lite',fxMode()==='lite')}
+fxApply();
 
 /* tiny IndexedDB key/value store, used to cache big IPTV channel lists */
 const idb=(()=>{let dbp=null;
@@ -2555,12 +2573,19 @@ document.addEventListener('keydown',e=>{
   if(k==='Escape'||(k==='Backspace'&&!isInput(el))){e.preventDefault();window.tvBack()}
   if(k==='ContextMenu'||k==='m'&&!isInput(el)){e.preventDefault();if(e.repeat||menuTimer)return;menuHeld=false;menuTimer=setTimeout(()=>{menuHeld=true;window.tvMenuHold()},650)}
 });
-let menuTimer=null,menuHeld=false;
+let menuTimer=null,menuHeld=false,okT=null;
 document.addEventListener('keyup',e=>{
   if((e.key==='ContextMenu'||e.key==='m')&&menuTimer){clearTimeout(menuTimer);menuTimer=null;if(!menuHeld)window.tvMenu(1);return}
   if((e.key==='Enter'||e.keyCode===23)&&pressTimer){
     clearTimeout(pressTimer);pressTimer=null;
-    if(!longFired){if(routeKey('ok'))return;const el=document.activeElement;if(el&&el.matches('[data-f]'))el.click()}
+    if(!longFired){
+      const ok=()=>{if(routeKey('ok'))return;const el=document.activeElement;if(el&&el.matches('[data-f]'))el.click()};
+      if(PIP.on&&!TABLET&&topLayer().id!=='pmenu'&&!isInput(document.activeElement)){
+        if(okT){clearTimeout(okT);okT=null;window.tvMenuHold();return}
+        okT=setTimeout(()=>{okT=null;ok()},320);return;
+      }
+      ok();
+    }
   }
 });
 document.addEventListener('mousedown',e=>{const f=e.target.closest('[data-f]');if(f)setTimeout(()=>f.focus({preventScroll:true}))});
@@ -2596,7 +2621,10 @@ window.tvBack=function(){
 };
 /* Home button (remapped to TV Home): close everything and land on Explore */
 window.tvHome=function(){
-  setTimeout(()=>{if(PIP.on)pipPlace()},50);
+  /* Home clears everything: the corner picture, menus, the football panels */
+  if(PIP.on)pipClose();
+  if($('#fbgame').classList.contains('open'))closeGame();
+  if($('#football').classList.contains('open'))closeFootball();
   if(V.active)exitVod();
   if(M.stack.length)closeMenu(true);
   if($('#live').classList.contains('open')){$('#live').classList.remove('open');hideOsd();closeSide()}
@@ -2639,8 +2667,12 @@ window.tvResume=function(){
 /* refresh button: fetch everything from Jellyfin again (no caches), new artwork, and ask Jellyfin to scan */
 let refreshT=0;
 async function hardRefresh(){
-  if(!S.token){toast('Refreshing…');load(tab);return}
-  toast('Refreshing from Jellyfin…');
+  /* IPTV: fresh channel list and listings */
+  if(ipOn()){EPG.clear();SCHED.clear();LIVE.load(true).then(()=>{renderLiveStrip();if(G.open)renderCats(true)}).catch(()=>toast('Couldn\'t reload your IPTV channels'))}
+  FBT.t=0;FM.t=0;FTM.t=0;
+  if(BT.on)btLoad(true);if(MD.on)mdLoad(true);
+  if(!S.token){toast(ipOn()?'Reloading your IPTV channels…':'Refreshing…');load(tab);return}
+  toast(ipOn()?'Refreshing Jellyfin and your IPTV channels…':'Refreshing from Jellyfin…');
   IMGV=Date.now()%1e9;store.set('imgv',IMGV);
   for(const k in LIB)Object.assign(LIB[k],{items:[],total:0,t:0,cw:[]});
   $('#lib')._tab=null;counts=null;WR.jf=null;
@@ -4009,7 +4041,7 @@ function openSettings(section){
   $('#nfTmdb').value=NF.tmdb;$('#nfWm').value=NF.wm;$('#nfRegion').value=NF.region;$('#nfStatus').textContent='';
   $('#iServer').value=IP.server;$('#iUser').value=IP.user;$('#iPass').value='';$('#iPass').placeholder=IP.pass?'(saved)':'';$('#iUA').value=IP.ua||'';
   setIStatus();
-  syncSettings();$('#settings').classList.add('open');
+  syncSettings();$('#settings').classList.add('open');updCheck(true);
   if(section==='iptv'){const el=$('#iServer');$('#settings .sheet').scrollTop=0;focusEl(el)}
   else focusEl(S.token?$('#sDone'):$('#sServer'));
 }
@@ -4023,6 +4055,7 @@ function setIStatus(t,c){
 }
 function syncSettings(){
   $$('[data-mode]').forEach(b=>b.classList.toggle('sel',b.dataset.mode===S.mode));
+  $$('[data-fx]').forEach(b=>b.classList.toggle('sel',b.dataset.fx===fxMode()));
   $$('[data-theme]').forEach(b=>b.classList.toggle('sel',b.dataset.theme===S.theme));
   $$('[data-br]').forEach(b=>b.classList.toggle('sel',+b.dataset.br===(S.maxBr||0)));
   $$('[data-fmt]').forEach(b=>b.classList.toggle('sel',b.dataset.fmt===(IP.fmt||'ts')));
@@ -4037,6 +4070,33 @@ function readNF(){
   if(changed)store.set('nfIds',{});
   return changed;
 }
+
+/* ---------- Settings → Check for updates: GitHub's latest build, installed by Android ---------- */
+const UPD={st:'',code:0,auto:false};
+const updMine=()=>{try{return +BRIDGE.appVersion()}catch(e){return 0}};
+function updShow(t,c,btn){const s=$('#uStatus');if(!s)return;s.textContent=t;s.className='status '+(c||'');if(btn)$('#sUpdate').textContent=btn}
+function updCheck(quiet){
+  if(!BRIDGE||!BRIDGE.updateCheck){if(!quiet)updShow('Updates work in the TV Home app on the Fire Stick','err');return}
+  UPD.auto=!!quiet;if(!quiet)updShow('Checking GitHub…');BRIDGE.updateCheck();
+}
+function updClick(){
+  if(UPD.st==='avail'){updShow('Downloading…');UPD.st='busy';BRIDGE.updateInstall();return}
+  if(UPD.st==='busy')return;
+  updCheck(false);
+}
+window.__upd=o=>{
+  if(o.st==='check'){
+    const mine=o.mine||updMine();
+    if(o.code>mine){UPD.st='avail';updShow(`v${o.name||o.code} is ready (you have v${mine})`,'ok','Update to v'+(o.name||o.code))}
+    else{UPD.st='';if(!UPD.auto)updShow(`You're up to date (v${mine})`,'ok','Check for updates');else updShow(`v${mine} · up to date`)}
+  }
+  else if(o.st==='dl'){const mb=x=>(x/1048576).toFixed(1);updShow(o.total>0?`Downloading… ${Math.round(o.got/o.total*100)}% (${mb(o.got)} of ${mb(o.total)} MB)`:`Downloading… ${mb(o.got)} MB`)}
+  else if(o.st==='installing')updShow('Installing…')
+  else if(o.st==='confirm'){UPD.st='avail';updShow('Choose Install on the screen that opened. TV Home restarts on the new version.','ok')}
+  else if(o.st==='perm'){UPD.st='avail';updShow('Turn on "TV Home" in the list that opened (Install unknown apps), press Back, then press Update again. On older Fire TVs: Settings → My Fire TV → Developer options → Apps from unknown sources.','err')}
+  else if(o.st==='done')updShow('Updated','ok')
+  else if(o.st==='error'){UPD.st=UPD.st==='busy'?'avail':UPD.st;if(!UPD.auto||UPD.st)updShow(o.msg||'Update failed','err')}
+};
 function setStatus(t,c){const s=$('#sStatus');s.textContent=t;s.className='status '+(c||'')}
 function closeSettings(){
   S.jfPkg=$('#sPkg').value.trim()||'org.jellyfin.androidtv';saveS();
@@ -4090,6 +4150,8 @@ $('#settings').addEventListener('click',async e=>{
     catch(err){saveIP();setIStatus(err.message==='auth'?'Wrong username or password (or the account has expired)':`Couldn't reach ${xb()} — ${err.message}`,'err')}
     return;
   }
+  if(el.dataset.fx){S.fx=el.dataset.fx;saveS();fxApply();syncSettings();return}
+  if(el.id==='sUpdate'){updClick();return}
   if(el.id==='iReload'){if(!ipOn()){setIStatus('Connect first','err');return}setIStatus('Reloading channels…');EPG.clear();SCHED.clear();
     LIVE.load(true).then(()=>setIStatus()).catch(err=>setIStatus('Couldn\'t load channels — '+err.message,'err'));return}
   if(el.id==='iClearRecent'){
@@ -5296,8 +5358,9 @@ async function ftRefresh(){
     })]);
   }finally{FTM.busy=false}
   if(tab==='explore'&&topLayer().id==='stage')renderLiveStrip();
+  if(BT.on)btFoot();if(MD.on)mdRender(true);
 }
-setInterval(()=>{if(favTeams().length&&tab==='explore'&&topLayer().id==='stage')ftRefresh()},30e3);
+setInterval(()=>{if(favTeams().length&&(BT.on||MD.on||tab==='explore')&&topLayer().id==='stage')ftRefresh()},30e3);
 const tileTeam=el=>FTM.list.find(t=>t.id===el.dataset.lt.slice(2));
 /* OK on a club: its game (live or today) shows where to watch it; otherwise the club's fixtures */
 function openTeamTile(el){
@@ -5389,9 +5452,9 @@ const MD={on:false,row:1,i:{},rows:[],slides:[],slide:0,t:0,data:null,loading:fa
 const MD_NAV=[
   {label:'Home',kind:'home'},{label:'Movies',kind:'tab',tab:'movies',jf:1},{label:'Shows',kind:'tab',tab:'shows',jf:1},
   {label:'Live TV',kind:'guide',ip:1},{label:'TV Guide',kind:'tvg',ip:1},{label:'Football',kind:'tab',tab:'football'},
-  {label:'Wrestling',kind:'tab',tab:'wrestling'},{label:'Search',kind:'search',jf:1,icon:'search'},{label:'Settings',kind:'settings',icon:'gear'},
+  {label:'Wrestling',kind:'tab',tab:'wrestling'},{label:'Search',kind:'search',jf:1,icon:'search'},{label:'Reload',kind:'reload',icon:'reload'},{label:'Settings',kind:'settings',icon:'gear'},
 ];
-const MD_ICON={search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+const MD_ICON={reload:'<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
   gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>'};
 function mdNav(){return MD_NAV.filter(n=>(!n.jf||S.token)&&(!n.ip||ipOn()))}
 async function mdLoad(force){
@@ -5437,6 +5500,7 @@ function mdBuild(){
   MD.slides=sl;MD.slide=clamp(MD.slide,0,sl.length-1);
   rows.push({id:'hero',items:sl});
   const add=(id,title,items,shape,sub)=>{if(items.length)rows.push({id,title,sub,shape,items})};
+  if(favTeams().length){ftRefresh();add('teams','★ Your teams',favTeams().map(t=>({kind:'team',t,shape:'chan'})),'chan','Live scores & next games')}
   add('resume','Continue Watching',d.resume.map(it=>mdJ(it,'poster')),'poster');
   add('next','Next Up',d.next.map(it=>mdJ(it,'wide')),'wide');
   if(ipOn()){
@@ -5466,6 +5530,7 @@ function mdItem(r,x,i){
     :`<div class="mdapp app" ${a} style="${tileStyle(x.a)}">${tileInner(x.a)}</div>`;
   if(x.shape==='chan'){
     if(x.go)return `<div class="mdch go" ${a}><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M8 2.5l4 3.5 4-3.5"/></svg><b>IPTV Guide</b></div>`;
+    if(x.kind==='team'){const m=teamGame(x.t),lv=m&&m.state==='in';return `<div class="mdch" ${a}><span class="lg tcr">${x.t.logo?`<img src="${esc(x.t.logo)}" loading="lazy">`:`<span class="ini">${esc((x.t.ab||x.t.n).slice(0,3))}</span>`}</span><span class="li"><b>${esc(x.t.n)}</b><small${lv?' class="tlv"':''}>${lv?'● ':''}${esc(teamLine(x.t,m))}</small></span></div>`}
     return `<div class="mdch" ${a}><span class="lg">${logoImg(x.c)}</span><span class="li"><b>${esc(x.c.n)}</b></span></div>`;
   }
   const prog=x.progress>1&&x.progress<98?`<div class="prog"><i style="width:${x.progress}%"></i></div>`:'';
@@ -5621,6 +5686,7 @@ function mdOpen(play){
     if(x.kind==='tvg'){mdGo(()=>{load('explore');openTvGuide()});return}
     if(x.kind==='search'){hideMid();TY.ret=false;load('movies');focusEl($('[data-tab="movies"]'));setTimeout(openLibSearch,60);return}
     if(x.kind==='settings'){mdGo(()=>openSettings());return}
+    if(x.kind==='reload'){hardRefresh();return}
     return;
   }
   if(x.kind==='setup'){mdGo(()=>openSettings());return}
@@ -5628,6 +5694,7 @@ function mdOpen(play){
   if(x.kind==='addapp'){mdGo(()=>openEditor(-1));return}
   if(x.kind==='guide'){mdGo(()=>{load('explore');openGuide($('[data-tab="explore"]'))});return}
   if(x.kind==='live'){const el={dataset:{lt:x.lt}};mdGo(()=>playLiveTile(el));return}
+  if(x.kind==='team'){mdGo(()=>openTeamTile({dataset:{lt:'t:'+x.t.id}}));return}
   if(x.kind==='nf'){openNetflix(x);return}
   if(x.kind==='jf'){
     if(play&&S.mode==='player'){mdGo(()=>quickPlay(x.item));return}
@@ -5656,7 +5723,7 @@ const BT_TILES={hero:[1,4,1,4],foot:[5,7,1,3],up:[4,5,2,4],chan:[5,7,3,4],lib:[1
 const BT_NAV=[
   {label:'Home',kind:'home'},{label:'Movies',kind:'tab',tab:'movies',jf:1},{label:'Shows',kind:'tab',tab:'shows',jf:1},
   {label:'Live TV',kind:'guide',ip:1},{label:'TV Guide',kind:'tvg',ip:1},{label:'Football',kind:'tab',tab:'football'},
-  {label:'Wrestling',kind:'tab',tab:'wrestling'},{label:'Search',kind:'search',jf:1,icon:'search'},{label:'Settings',kind:'settings',icon:'gear'},
+  {label:'Wrestling',kind:'tab',tab:'wrestling'},{label:'Search',kind:'search',jf:1,icon:'search'},{label:'Reload',kind:'reload',icon:'reload'},{label:'Settings',kind:'settings',icon:'gear'},
 ];
 const btNav=()=>BT_NAV.filter(n=>(!n.jf||S.token)&&(!n.ip||ipOn()));
 async function btLoad(force){
@@ -5707,7 +5774,7 @@ function btRender(){
   if(!BT.on)return;
   btBuild();
   $('#btGreet').textContent=btGreet();
-  $('#btNav').innerHTML=BT.navItems.map((n,i)=>`<span class="btp${n.kind==='home'?' cur':''}" data-bn="${i}">${n.icon?MD_ICON[n.icon]:''}${n.icon&&n.kind==='settings'?'':`<b>${esc(n.label)}</b>`}</span>`).join('');
+  $('#btNav').innerHTML=BT.navItems.map((n,i)=>`<span class="btp${n.kind==='home'?' cur':''}${n.kind==='search'||(n.kind==='reload'&&!S.token)?' btsrch':''}" data-bn="${i}">${n.icon?MD_ICON[n.icon]:''}${n.icon&&(n.kind==='settings'||n.kind==='reload')?'':`<b>${esc(n.label)}</b>`}</span>`).join('');
   /* next up */
   const u=BT.up,U=$('#btUp');
   U.innerHTML=u?`${mdImg([imgUrl(u.item.SeriesId||u.id,'Primary',500)],u.title)}<div class="sh"></div><div class="c"><small>${u.item.Type==='Episode'?'Next up':'Continue'}</small><b>${esc(u.title)}</b>${u.item.Type==='Episode'?`<span>S${u.item.ParentIndexNumber||1} · E${u.item.IndexNumber||'?'} · ${esc(u.item.Name||'')}</span>`:''}${u.progress>1&&u.progress<98?`<div class="bar"><i style="width:${u.progress}%"></i></div>`:''}</div>`
@@ -5751,16 +5818,19 @@ async function btNow(c){
 function btFoot(){
   const F=$('#btFoot'),now=Date.now();
   const tier=m=>{const i=['eng.1','eng.2','eng.3','eng.4'].indexOf(m.lg);return i<0?9:i};
-  const g=(FBT.games||[]).filter(m=>m.state==='in'||(m.state==='pre'&&m.date-now<4*24*3600e3)||(m.state==='post'&&now-m.date<6*3600e3));
+  if(favTeams().length)ftRefresh();
+  const seen=new Set(),pool=[...(FBT.games||[]),...favTeams().flatMap(t=>(FTM.sched[t.id]||{}).games||[])].filter(m=>!seen.has(m.id)&&seen.add(m.id));
+  const mine=m=>isFavTeam(m.h.id)||isFavTeam(m.a.id)?0:1;
+  const g=pool.filter(m=>m.state==='in'||(m.state==='pre'&&m.date-now<(mine(m)?8:4)*24*3600e3)||(m.state==='post'&&now-m.date<6*3600e3));
   const day=m=>sameDay(m.date,now)?0:1;
-  g.sort((a,b)=>(a.state==='in'?0:a.state==='pre'?1:2)-(b.state==='in'?0:b.state==='pre'?1:2)||day(a)-day(b)||tier(a)-tier(b)||a.date-b.date);
+  g.sort((a,b)=>mine(a)-mine(b)||(a.state==='in'?0:a.state==='pre'?1:2)-(b.state==='in'?0:b.state==='pre'?1:2)||day(a)-day(b)||tier(a)-tier(b)||a.date-b.date);
   BT.games=g.slice(0,4);
   if(!BT.games.length){F.innerHTML=`<small>Football</small><div class="fe"><b>${FBT.busy?'Loading fixtures…':'No games right now'}</b><span>OK to open the Football tab</span></div>`;return}
   const m=BT.games[0],live=m.state==='in',post=m.state==='post',lg=FBT_LGNAME[m.lg]||'';
   const crest=t=>t.logo?`<img src="${esc(t.logo)}" onerror="this.replaceWith(Object.assign(document.createElement('i'),{textContent:'${esc((t.ab||t.n).slice(0,3))}'}))">`:`<i>${esc((t.ab||t.n).slice(0,3))}</i>`;
   const mid=live||post?`${m.h.sc==null?0:m.h.sc}–${m.a.sc==null?0:m.a.sc}`:hm(m.date);
   const when=live?(m.clock||'LIVE'):post?'Full time':sameDay(m.date,now)?'Today':dayHm(m.date).replace(/\s*\d{1,2}:\d{2}.*$/,'');
-  F.innerHTML=`<small>${live?'<i class="dot"></i>':''}${esc(lg)} · ${esc(when)}</small>
+  F.innerHTML=`<small>${live?'<i class="dot"></i>':''}${!mine(m)?'★ Your team · ':''}${esc(lg)} · ${esc(when)}</small>
     <div class="sc"><div class="tm"><span class="cr">${crest(m.h)}</span>${esc(m.h.n)}</div><b class="${live||post?'':'ko'}">${esc(mid)}</b><div class="tm"><span class="cr">${crest(m.a)}</span>${esc(m.a.n)}</div></div>
     <div class="go">OK  Find streams &amp; channels</div>
     <div class="more">${BT.games.slice(1).map(x=>`<div><span>${x.state==='in'?'<i class="dot"></i>'+esc(x.clock||'LIVE'):x.state==='post'?'FT':esc(sameDay(x.date,now)?hm(x.date):new Date(x.date).toLocaleDateString([],{weekday:'short'})+' '+hm(x.date))}</span><b>${esc(x.h.n)} ${x.state==='pre'?'v':`${x.h.sc}–${x.a.sc}`} ${esc(x.a.n)}</b></div>`).join('')}</div>`;
@@ -5866,6 +5936,7 @@ function btOpen(play){
     if(x.kind==='tvg'){btGo(()=>{load('explore');openTvGuide()});return}
     if(x.kind==='search'){hideBento();TY.ret=false;load('movies');focusEl($('[data-tab="movies"]'));setTimeout(openLibSearch,60);return}
     if(x.kind==='settings'){btGo(()=>openSettings());return}
+    if(x.kind==='reload'){hardRefresh();return}
     return;
   }
   if(f==='hero'){btJf(BT.hero[BT.heroI],play);return}
@@ -6256,7 +6327,7 @@ function pipCap(){
   if(!PIP.on)return;
   const live=PIP.kind==='live';
   const snd=pipMain()?PIP.snd==='pip':!PIP.mute;
-  $('#pipCap').innerHTML=`<i class="${live?'lv':'jf'}">${live?'LIVE':'JELLYFIN'}</i><b>${esc(pipName())}</b><span>${snd?'🔊 ':''}hold ≡</span>`;
+  $('#pipCap').innerHTML=`<i class="${live?'lv':'jf'}">${live?'LIVE':'JELLYFIN'}</i><b>${esc(pipName())}</b><span>${snd?'🔊 ':''}OK OK for options</span>`;
 }
 /* sound follows the big picture; with nothing full screen the corner has it */
 /* sound: the big picture by default; "Sound from the corner" swaps it; on its own the corner can be muted */
@@ -6389,7 +6460,7 @@ function pipItems(){
     out.push({label:'⇄ Swap with the corner',sub:pipName(),fn:pipSwap});
     if(ipOn())out.push({label:'▣ Change the corner channel',menu:pipChanMenu});
     out.push({label:pipMain()&&PIP.snd==='pip'?'🔊 Sound: corner · switch to big picture':'🔊 Sound: big picture · switch to corner',fn:()=>pipSound(PIP.snd==='pip'?'main':'pip')});
-    out.push({label:'Corner size & position…',sub:`${PIP_SIZES[PIP.size][0]} · ${PIP_CORNERS[PIP.corner]} · or hold ≡ anywhere`,fn:()=>setTimeout(pipPanel,0)});
+    out.push({label:'Corner size & position…',sub:`${PIP_SIZES[PIP.size][0]} · ${PIP_CORNERS[PIP.corner]} · or double-press OK`,fn:()=>setTimeout(pipPanel,0)});
     out.push({label:'✕ Close the corner picture',fn:pipClose});
   }else{
     if(V.active||(LP.ch&&!LP.catchup))out.push({label:'▣ Picture-in-picture',sub:'Shrink this to a corner and keep browsing',fn:pipFromMain});

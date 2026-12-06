@@ -26,6 +26,10 @@ jobs:
           ./gradlew assembleTvDebug assembleTabletDebug --no-daemon
           cp app/build/outputs/apk/tv/debug/app-tv-debug.apk ../TVHome.apk
           cp app/build/outputs/apk/tablet/debug/app-tablet-debug.apk ../TVHome-Tablet.apk
+          code=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
+          name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "{\"code\":$code,\"name\":\"$name\"}" > ../version.json
+          cat ../version.json
 
       - name: Package Roku app
         working-directory: Roku
@@ -52,3 +56,4 @@ jobs:
             TVHome.apk
             TVHome-Tablet.apk
             TVHome-Roku.zip
+            version.json
