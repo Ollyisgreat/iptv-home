@@ -111,7 +111,7 @@ h1{font-size:78px;font-weight:600;letter-spacing:-1.8px;line-height:1}
 .layer{position:absolute;inset:0;background:var(--overlay);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);display:none;z-index:10}
 /* Fast mode (Fire Stick): no live blur behind panels and no moving backgrounds; the GPU can't keep up with them */
 html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
-html.lite .layer{background:linear-gradient(var(--overlay),var(--overlay)),var(--overlay)}
+html.lite .layer:not(.player){background:linear-gradient(var(--overlay),var(--overlay)),var(--overlay)}
 html.lite .btaur,html.lite #fbgame:before{animation:none!important}
 html.lite .btt{background:rgba(30,34,52,.62)}
 .layer.open{display:block}
@@ -1370,7 +1370,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v46</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v47</small></h2>
       <h3>App</h3>
       <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
       <div class="status" id="uStatus"></div>
