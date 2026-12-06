@@ -114,6 +114,15 @@ html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!
 html.lite .layer:not(.player){background:linear-gradient(var(--overlay),var(--overlay)),var(--overlay)}
 html.lite .btaur,html.lite #fbgame:before{animation:none!important}
 html.lite .btt{background:rgba(30,34,52,.62)}
+/* Bento in Fast mode: no full-screen blurs (the picture tint and the aurora), no big soft shadows, no fades */
+html.lite .bttint{display:none}
+html.lite .btaur{filter:none;inset:0;opacity:.8}
+html.lite .btt{transition:none}
+html.lite .btt.on{box-shadow:0 0 0 5px #fff;transform:none}
+html.lite .btp.on{box-shadow:none}
+html.lite .bthero .hb img{animation:none}
+html.lite .btl{transition:none}
+html.lite .btlr{transition:transform .15s linear}
 .layer.open{display:block}
 .sheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--glass-strong);border:1.5px solid var(--glass-border);border-radius:40px;
   padding:46px 60px;box-shadow:0 40px 90px rgba(0,0,0,.3)}
@@ -1370,7 +1379,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v49</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v50</small></h2>
       <h3>App</h3>
       <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
       <div class="status" id="uStatus"></div>
@@ -1427,6 +1436,11 @@ html.tablet.tbhome #tabhome{display:block}
       <div class="seg" id="iFmt">
         <button class="btn" data-f data-fmt="ts">MPEG-TS (best for most providers)</button>
         <button class="btn" data-f data-fmt="m3u8">HLS</button>
+      </div>
+      <h3>Live matches in the player menu (≡)</h3>
+      <div class="seg" id="sLm">
+        <button class="btn" data-f data-lm="1">Show at the top</button>
+        <button class="btn" data-f data-lm="0">Turn off</button>
       </div>
       <label class="f">IPTV user agent (optional, only if your provider asks for one)</label>
       <input class="in" data-f id="iUA" placeholder="leave blank for the default" autocapitalize="off">
@@ -3437,7 +3451,7 @@ function liveOptions(){
   menu(c.n,liveTop(c).concat([{header:'Options'}],items));
   M.stack[M.stack.length-1].live=true;
   /* the football list fills in once today's games and streams have been found */
-  if(ipOn()&&fmStale()){
+  if(ipOn()&&S.liveMatches!==false&&fmStale()){
     fmEnsure();
     const t0=FM.t,wait=setInterval(()=>{
       const top=M.stack[M.stack.length-1];
@@ -3451,7 +3465,7 @@ function liveOptions(){
 /* top of the ≡ menu while watching live TV: today's football with streams, then your favourites */
 function liveTop(c){
   const out=[];
-  if(ipOn()){
+  if(ipOn()&&S.liveMatches!==false){
     const tier=m=>{const i=['eng.1','eng.2','eng.3','eng.4'].indexOf(m.lg);return i<0?9:i};
     const ms=(FM.matches||[]).slice().sort((x,y)=>(x.m.state==='in'?0:1)-(y.m.state==='in'?0:1)||tier(x.m)-tier(y.m)||x.m.date-y.m.date);
     const live=ms.filter(x=>x.m.state==='in').length;
@@ -4059,6 +4073,7 @@ function setIStatus(t,c){
 function syncSettings(){
   $$('[data-mode]').forEach(b=>b.classList.toggle('sel',b.dataset.mode===S.mode));
   $$('[data-fx]').forEach(b=>b.classList.toggle('sel',b.dataset.fx===fxMode()));
+  $$('[data-lm]').forEach(b=>b.classList.toggle('sel',(b.dataset.lm==='1')===(S.liveMatches!==false)));
   $$('[data-theme]').forEach(b=>b.classList.toggle('sel',b.dataset.theme===S.theme));
   $$('[data-br]').forEach(b=>b.classList.toggle('sel',+b.dataset.br===(S.maxBr||0)));
   $$('[data-fmt]').forEach(b=>b.classList.toggle('sel',b.dataset.fmt===(IP.fmt||'ts')));
@@ -4154,6 +4169,7 @@ $('#settings').addEventListener('click',async e=>{
     return;
   }
   if(el.dataset.fx){S.fx=el.dataset.fx;saveS();fxApply();syncSettings();return}
+  if(el.dataset.lm){S.liveMatches=el.dataset.lm==='1';saveS();syncSettings();return}
   if(el.id==='sUpdate'){updClick();return}
   if(el.id==='iReload'){if(!ipOn()){setIStatus('Connect first','err');return}setIStatus('Reloading channels…');EPG.clear();SCHED.clear();
     LIVE.load(true).then(()=>setIStatus()).catch(err=>setIStatus('Couldn\'t load channels — '+err.message,'err'));return}
@@ -5883,7 +5899,8 @@ function btPaint(){
   const L=$('#btLibRow'),li=L.children[BT.inner.lib];
   if(li){const w=li.offsetWidth+16,vis=Math.floor((L.parentElement.clientWidth-70)/w);const first=Math.max(0,Math.min(BT.inner.lib-vis+2,BT.lib.length-vis));L.style.transform=`translateX(${-Math.max(0,first)*w}px)`}
   const A=$('#btApps'),row=Math.floor(BT.inner.apps/3);A.style.transform=`translateY(${-Math.max(0,row-1)*86}px)`;
-  btHero();
+  clearTimeout(BT.heroT);
+  if(BT.f==='lib'&&fxMode()==='lite')BT.heroT=setTimeout(btHero,260);else btHero();
   clearTimeout(BT.rotT);
   /* continue watching stays put on the latest; only the fallback picks rotate */
   if(BT.hero.length>1&&!BT.heroCw)BT.rotT=setTimeout(()=>{if(BT.on&&BT.f!=='lib'&&BT.f!=='up'&&topLayer().id==='stage'){BT.heroI=(BT.heroI+1)%BT.hero.length;btPaint()}},12e3);
