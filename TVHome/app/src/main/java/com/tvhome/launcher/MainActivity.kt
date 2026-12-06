@@ -105,6 +105,8 @@ class MainActivity : Activity() {
         else js("window.tvHome&&window.tvHome()")
     }
 
+    private var menuHeld = false
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (web.url == HOME) {
             mediaKey(event.keyCode)?.let { name ->
@@ -114,7 +116,21 @@ class MainActivity : Activity() {
         }
         when (event.keyCode) {
             KeyEvent.KEYCODE_MENU -> {
-                if (event.action == KeyEvent.ACTION_UP) js("window.tvMenu&&window.tvMenu(1)")
+                // tap ≡ = menu; hold ≡ = picture-in-picture controls (fires while held, or on release
+                // for remotes that don't repeat the key)
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    if (event.repeatCount == 0) menuHeld = false
+                    else if (!menuHeld && event.eventTime - event.downTime >= 550) {
+                        menuHeld = true
+                        js("window.tvMenuHold&&window.tvMenuHold()")
+                    }
+                } else if (event.action == KeyEvent.ACTION_UP) {
+                    when {
+                        menuHeld -> menuHeld = false
+                        event.eventTime - event.downTime >= 550 -> js("window.tvMenuHold&&window.tvMenuHold()")
+                        else -> js("window.tvMenu&&window.tvMenu(1)")
+                    }
+                }
                 return true
             }
             KeyEvent.KEYCODE_BACK -> {

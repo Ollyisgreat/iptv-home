@@ -835,6 +835,14 @@ html.full .layer:not(.player){display:none!important}
 .lt .bar{margin-top:8px}
 .lt:focus{transform:scale(1.07);background:var(--pill);color:var(--pill-text);box-shadow:0 18px 35px rgba(0,0,0,.25),0 0 0 4px var(--ring)}
 .lt:focus .nw{color:#555}
+.lt.ltt .lg{background:rgba(255,255,255,.92)}
+.lt.ltt .lg .ini{color:#222;font-weight:700;font-size:22px}
+.lt.tlive .nw{color:#ff453a;font-weight:600}
+.lt.tlive:focus .nw{color:#d70015}
+@keyframes tdot{50%{opacity:.25}}
+.tdot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff453a;margin-right:8px;vertical-align:1px;animation:tdot 1.4s infinite}
+.pc.fteam.isfav .art::after{content:'★';position:absolute;top:10px;right:12px;font-size:28px;color:#ffd60a;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+.pc.fteam .art{position:relative}
 .lt.go{background:var(--accent);color:#fff;border-color:transparent;width:300px}
 .lt.go svg{width:52px;height:52px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .lt.go small{display:block;font-size:18px;font-weight:500;opacity:.85;margin-top:4px;white-space:normal;line-height:1.2}
@@ -964,6 +972,10 @@ html.playing #gHole .pv{display:none}
 /* menus (track pickers, options) */
 #pmenu{background:linear-gradient(90deg,rgba(0,0,0,0) 50%,rgba(0,0,0,.45))}
 .pm{position:absolute;right:0;top:0;bottom:0;width:600px;padding:56px 34px 40px;background:rgba(18,19,24,.97);box-shadow:-20px 0 60px rgba(0,0,0,.5);display:flex;flex-direction:column;animation:slideR .2s ease-out}
+/* the corner picture is on the right: menus open on the left so it doesn't cover them */
+html.pipR #pmenu .pm{right:auto;left:0;box-shadow:20px 0 60px rgba(0,0,0,.5)}
+html.pipR[data-theme="bento"] #pmenu .pm{left:70px}
+html.pipR #pmenu{background:linear-gradient(270deg,rgba(0,0,0,0) 50%,rgba(0,0,0,.45))}
 .pmt{font-size:36px;font-weight:700;margin:0 14px 18px}
 .mhead{font-size:18px;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);font-weight:700;margin:22px 22px 8px}
 .mi .cur{color:#30d158;font-style:normal;margin-right:8px}
@@ -1353,7 +1365,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v43</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v44</small></h2>
       <h3>Jellyfin server</h3>
       <label class="f">Server address</label>
       <input class="in" data-f id="sServer" placeholder="http://192.168.1.20:8096" inputmode="url">
@@ -1743,6 +1755,7 @@ const P=(function(){
     toggle(){if(NP){NP.toggle();return}if(h5){if(h5.paused)h5.play().catch(()=>{});else h5.pause()}},
     seek(ms){ms=Math.max(0,Math.round(ms));if(NP)NP.seekTo(ms);else if(h5)h5.currentTime=ms/1000},
     speed(x){if(NP)NP.setSpeed(x);else if(h5)h5.playbackRate=x},
+    vol(v){if(NP){try{NP.setVolume(v)}catch(e){}}else if(h5)h5.muted=v<=0},
     state(){
       if(NP){try{return JSON.parse(NP.state())}catch(e){return{st:1}}}
       if(!h5||!h5.getAttribute('src'))return{st:1};
@@ -2543,9 +2556,11 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(k==='Escape'||(k==='Backspace'&&!isInput(el))){e.preventDefault();window.tvBack()}
-  if(k==='ContextMenu'||k==='m'&&!isInput(el)){e.preventDefault();window.tvMenu(1)}
+  if(k==='ContextMenu'||k==='m'&&!isInput(el)){e.preventDefault();if(e.repeat||menuTimer)return;menuHeld=false;menuTimer=setTimeout(()=>{menuHeld=true;window.tvMenuHold()},650)}
 });
+let menuTimer=null,menuHeld=false;
 document.addEventListener('keyup',e=>{
+  if((e.key==='ContextMenu'||e.key==='m')&&menuTimer){clearTimeout(menuTimer);menuTimer=null;if(!menuHeld)window.tvMenu(1);return}
   if((e.key==='Enter'||e.keyCode===23)&&pressTimer){
     clearTimeout(pressTimer);pressTimer=null;
     if(!longFired){if(routeKey('ok'))return;const el=document.activeElement;if(el&&el.matches('[data-f]'))el.click()}
@@ -2553,6 +2568,8 @@ document.addEventListener('keyup',e=>{
 });
 document.addEventListener('mousedown',e=>{const f=e.target.closest('[data-f]');if(f)setTimeout(()=>f.focus({preventScroll:true}))});
 
+/* holding ≡ (from Android, or holding m on a keyboard): picture-in-picture controls from anywhere */
+window.tvMenuHold=function(){if(TABLET)return;if(topLayer().id==='pmenu')closeMenu(true);pipPanel()};
 /* called from Android for MENU (≡) key, and by long-pressing OK */
 window.tvMenu=function(fromKey){
   if(fromKey&&PIP.on&&!['live','vod','pmenu'].includes(topLayer().id)){pipMenu();return}
@@ -2560,11 +2577,14 @@ window.tvMenu=function(fromKey){
   if(!fromKey&&GL.on&&topLayer().id==='stage'&&glassHold())return;
   if(!fromKey&&MD.on&&topLayer().id==='stage'&&midHold())return;
   if(!fromKey&&BT.on&&topLayer().id==='stage'&&bentoHold())return;
+  {const a=document.activeElement;if(topLayer().id==='jsearch'&&JS.t==='football'&&a&&a.dataset.gi!=null){const t=JS.items[+a.dataset.gi];if(t){toggleFavTeam(t);a.classList.toggle('isfav',isFavTeam(t.id))}return}}
   if(routeKey('menu'))return;
   const el=document.activeElement;
   if(topLayer().id!=='stage')return;
   if(el&&el.dataset.app!=null)openEditor(+el.dataset.app);
+  else if(el&&el.dataset.lt&&el.dataset.lt[0]==='t')teamTileMenu(el);
   else if(el&&el.dataset.lt)liveTileMenu(el);
+  else if(el&&el.dataset.fi!=null){const m=FBT.items[+el.dataset.fi];if(m)gameMenu(m,el)}
   else if(fromKey)openTvGuide();      // the ≡ button (not a long OK press) opens the TV guide
 };
 window.tvBack=function(){
@@ -2659,6 +2679,7 @@ document.addEventListener('click',e=>{
   if(el.dataset.fi!=null){const m=FBT.items[+el.dataset.fi];if(m)openGame(m,el);return}
   if(el.dataset.tab){load(el.dataset.tab);return}
   if(el.id==='btnGuide'||el.dataset.guide!=null){openGuide();return}
+  if(el.dataset.lt&&el.dataset.lt[0]==='t'){openTeamTile(el);return}
   if(el.dataset.lt){playLiveTile(el);return}
   if(el.id==='btnSettings'){openSettings();return}
   if(el.id==='btnFootball'){openFootball();return}
@@ -2914,15 +2935,17 @@ function liveTile(c,kind){
   return `<button class="lt" data-f data-lt="${kind}:${c.id}" data-epg="${c.id}"><span class="lg">${logoImg(c)}</span><span class="li"><span class="ln">${esc(c.n)}</span><span class="nw"></span><i class="bar"><b></b></i></span></button>`;
 }
 function renderLiveStrip(){
-  const on=tab==='explore'&&ipOn();
+  const on=tab==='explore'&&(ipOn()||favTeams().length>0);
   $('#stage').classList.toggle('withLive',on);
   const row=$('#lrow');
   const had=document.activeElement&&document.activeElement.closest('#lrow')?lastLive:'';
   unobserveIn(row);
   if(!on){row.innerHTML='';return}
   const grp=(name,list,kind)=>list.length?`<div class="lgrp"><div class="lgl">${name}</div><div class="lgt">${list.map(c=>liveTile(c,kind)).join('')}</div></div>`:'';
-  let h=grp('Recently watched',recents().slice(0,12),'r')+grp('Favourites',favs(),'f');
-  h+=`<div class="lgrp"><div class="lgl">${h?'':'Live TV'}</div><div class="lgt"><button class="lt go" data-f data-guide><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M8 2.5l4 3.5 4-3.5M7 11h6M7 14.5h9"/></svg><span class="li"><span class="ln">IPTV Guide</span><small>${h?'All categories &amp; channels':'Channels you watch and ★ favourite appear here'}</small></span></button></div></div>`;
+  let h=favTeams().length?`<div class="lgrp"><div class="lgl">★ Your teams</div><div class="lgt">${favTeams().map(teamTile).join('')}</div></div>`:'';
+  if(favTeams().length)ftRefresh();
+  if(ipOn())h+=grp('Recently watched',recents().slice(0,12),'r')+grp('Favourites',favs(),'f');
+  if(ipOn())h+=`<div class="lgrp"><div class="lgl">${h?'':'Live TV'}</div><div class="lgt"><button class="lt go" data-f data-guide><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M8 2.5l4 3.5 4-3.5M7 11h6M7 14.5h9"/></svg><span class="li"><span class="ln">IPTV Guide</span><small>${h?'All categories &amp; channels':'Channels you watch and ★ favourite appear here'}</small></span></button></div></div>`;
   row.innerHTML=h;observeIn(row);
   if(had){focusEl($(`[data-lt="${had}"]`)||$('#lrow [data-f]'))}
 }
@@ -3314,7 +3337,7 @@ $('#live').addEventListener('click',e=>{
 
 /* ---------- option + track menus (shared by both players) ---------- */
 const M={stack:[],ret:null};
-function menu(title,items){if(!M.stack.length)M.ret=document.activeElement;M.stack.push({title,items});$('#pmenu').classList.add('open');renderMenu()}
+function menu(title,items,gen){if(!M.stack.length)M.ret=document.activeElement;M.stack.push({title,items,gen});$('#pmenu').classList.add('open');renderMenu()}
 function renderMenu(){
   const m=M.stack[M.stack.length-1];$('#pmTitle').textContent=m.title;
   $('#pmList').innerHTML=m.items.map((it,i)=>it.header?`<div class="mhead">${esc(it.header)}</div>`:`<button class="mi${it.sel?' sel':''}" data-f data-nav="list" data-mi="${i}"><span class="ml">${it.cur?'<i class="cur">▶</i>':''}${esc(it.label)}${it.sub?`<small>${esc(it.sub)}</small>`:''}</span>${it.sel?'<i>✓</i>':it.menu?'<i>›</i>':''}</button>`).join('');
@@ -3330,7 +3353,9 @@ function closeMenu(all){
 $('#pmenu').addEventListener('click',e=>{
   const el=e.target.closest('[data-mi]');if(!el)return;e.stopPropagation();
   const it=M.stack[M.stack.length-1].items[+el.dataset.mi];if(!it)return;
-  if(it.menu){const sub=it.menu();if(sub)menu(sub.title,sub.items);return}
+  if(it.menu){const sub=it.menu();if(sub)menu(sub.title,sub.items,sub.gen);return}
+  if(it.keep){const top=M.stack[M.stack.length-1],i=+el.dataset.mi;if(it.fn)it.fn();if(!PIP.on&&top.gen&&top.pip){closeMenu(true);return}
+    if(top.gen){const s=top.gen();top.title=s.title;top.items=s.items}renderMenu();focusEl($(`#pmList [data-mi="${i}"]`)||$('#pmList .mi'));return}
   closeMenu(true);if(it.fn)it.fn();
 });
 KEYS.pmenu=k=>{if(k==='back'||k==='left'){closeMenu();return true}if(k==='menu'){closeMenu(true);return true}return false};
@@ -4970,7 +4995,9 @@ function fbtBuild(){
   const top=m=>{const i=['eng.1','eng.2','eng.3','eng.4'].indexOf(m.lg);return i<0?9:i};
   const by=(a,b)=>top(a)-top(b)||a.date-b.date||lgOrder(a.lg)-lgOrder(b.lg);
   const g=FBT.games;
+  const mine=m=>isFavTeam(m.h.id)||isFavTeam(m.a.id);
   const rows=[
+    {t:'★ Your teams',items:g.filter(m=>mine(m)&&(m.state!=='post'||now-m.date<36*3600e3)).sort((a,b)=>(a.state==='in'?0:1)-(b.state==='in'?0:1)||(a.state==='post')-(b.state==='post')||a.date-b.date)},
     {t:'Live now',items:g.filter(m=>m.state==='in').sort((a,b)=>top(a)-top(b)||lgOrder(a.lg)-lgOrder(b.lg)||a.date-b.date)},
     {t:'Later today',items:g.filter(m=>m.state==='pre'&&sameDay(m.date,now)).sort(by)},
     {t:'Tomorrow',items:g.filter(m=>m.state==='pre'&&sameDay(m.date,tom)).sort(by)},
@@ -4993,7 +5020,7 @@ function fbtCard(m,i){
   const mid=live||post?`<b class="fsc">${m.h.sc==null?'':m.h.sc}<i>–</i>${m.a.sc==null?'':m.a.sc}</b>`:`<b class="fko">${esc(hm(m.date))}</b>`;
   const crest=t=>t.logo?`<img src="${esc(t.logo)}" loading="lazy" onerror="this.style.visibility='hidden'">`:`<span class="fini">${esc((t.ab||t.n).slice(0,3))}</span>`;
   const meta=live?`${m.clock||'LIVE'} · ${lg}`:post?`FT · ${lg}`:`${sameDay(m.date,Date.now())?'Today':dayHm(m.date).replace(/\s*\d{1,2}:\d{2}.*$/,'')} · ${lg}`;
-  return `<button class="wc fgc" data-f data-fi="${i}"><div class="art"><div class="fvs">${crest(m.h)}${mid}${crest(m.a)}</div>${live?'<span class="ws flive">LIVE</span>':''}${isFollowed(m.id)?'<span class="wb fstar">★</span>':''}</div>`
+  return `<button class="wc fgc" data-f data-fi="${i}"><div class="art"><div class="fvs">${crest(m.h)}${mid}${crest(m.a)}</div>${live?'<span class="ws flive">LIVE</span>':''}${isFollowed(m.id)||isFavTeam(m.h.id)||isFavTeam(m.a.id)?'<span class="wb fstar">★</span>':''}</div>`
     +`<div class="t">${esc(m.h.n)} v ${esc(m.a.n)}</div><div class="m">${esc(meta)}</div></button>`;
 }
 
@@ -5091,6 +5118,7 @@ function fgRender(res,first){
   const m=FBT.cur.m,box=$('#fgList');
   const a=document.activeElement,keep=a&&box.contains(a)?(a.dataset.fg||a.dataset.fgact):null;
   let h=`<button class="mi" data-f data-nav="list" data-fgact="follow"><span class="ml">${isFollowed(m.id)?'★ Following: goal &amp; full-time alerts':'☆ Follow: goal &amp; full-time alerts'}</span></button>`;
+  h+=[['h',m.h],['a',m.a]].map(([k,t])=>`<button class="mi" data-f data-nav="list" data-fgact="fav${k}"><span class="ml">${isFavTeam(t.id)?`★ ${esc(t.n)} is in your teams`:`☆ Add ${esc(t.n)} to your teams`}<small>${isFavTeam(t.id)?'Press to remove':'Shows on Explore with their next game'}</small></span></button>`).join('');
   FBT.flat=[];
   if(!ipOn())h+='<div class="mhead">Your IPTV</div><div class="fgnote">Add your IPTV login in Settings to find streams.</div>';
   else if(!res)h+='<div class="fgnote"><span class="spin fgspin"></span>Searching your channels…</div>';
@@ -5119,6 +5147,7 @@ function fgRender(res,first){
 $('#fbgame').addEventListener('click',e=>{
   const el=e.target.closest('[data-f]');if(!el)return;e.stopPropagation();
   const m=FBT.cur&&FBT.cur.m;if(!m)return;
+  if(el.dataset.fgact==='favh'||el.dataset.fgact==='fava'){toggleFavTeam(teamOf(m,el.dataset.fgact==='favh'?'h':'a'));fgRender(FBT.cur.res);focusEl($(`#fgList [data-fgact="${el.dataset.fgact}"]`));return}
   if(el.dataset.fgact==='follow'){toggleFollow(m);toast(isFollowed(m.id)?`Following ${m.h.n} v ${m.a.n}`:'Stopped following');fgRender(FBT.cur.res);if(tab==='football')fbtBuild();return}
   if(el.dataset.fg!=null){const c=FBT.flat[+el.dataset.fg];if(!c)return;
     LP.list=FBT.flat.slice();LP.ctx=`${m.h.n} v ${m.a.n}`;LP.ret=el;startLive(c);openLiveFull('home')}
@@ -5167,9 +5196,10 @@ function fbtSearch(q,seq){
     JS.items=list.map(t=>({t,s:score(t)})).filter(x=>x.s<9).sort((a,b)=>a.s-b.s||lgOrder(a.t.lg)-lgOrder(b.t.lg)||a.t.n.localeCompare(b.t.n)).slice(0,60).map(x=>x.t);
     $('#jsCount').textContent=`${JS.items.length} club${JS.items.length===1?'':'s'}`;
     const a=document.activeElement,had=a&&box.contains(a);
-    box.innerHTML=JS.items.length?JS.items.map((t,i)=>`<button class="pc fteam" data-f data-gi="${i}"><div class="art"><div class="fcrest">${t.logo?`<img src="${esc(t.logo)}" loading="lazy">`:`<span class="fini">${esc(t.ab||t.n.slice(0,3))}</span>`}</div></div><div class="t">${esc(t.n)}</div><div class="m">${esc(FBT_LGNAME[t.lg]||'')}</div></button>`).join('')
+    box.innerHTML=JS.items.length?JS.items.map((t,i)=>`<button class="pc fteam${isFavTeam(t.id)?' isfav':''}" data-f data-gi="${i}"><div class="art"><div class="fcrest">${t.logo?`<img src="${esc(t.logo)}" loading="lazy">`:`<span class="fini">${esc(t.ab||t.n.slice(0,3))}</span>`}</div></div><div class="t">${esc(t.n)}</div><div class="m">${esc(FBT_LGNAME[t.lg]||'')}</div></button>`).join('')
       :`<div class="gempty" style="grid-column:1/-1">${loading?'Loading every club…':`No club matches “${esc(q)}”`}</div>`;
     if(loading&&JS.items.length)$('#jsCount').textContent+=' · loading more…';
+    else if(JS.items.length)$('#jsCount').textContent+=' · hold OK to ★ add to your teams';
     if(had)focusEl(box.querySelector('[data-gi]')||JS.lastKey||$('#jsKb .k'));
   };
   if(!have)show([],true);
@@ -5197,7 +5227,8 @@ async function openTeam(t,ret){
   if(ipOn()){try{await LIVE.load();const vs=teamVariants(t);club=LIVE.all.filter(c=>hasTeam(c.k,vs)).slice(0,30)}catch(e){}}
   if(seq!==FBT.gameSeq)return;
   FBT.flat=club;
-  let h=games.length?'<div class="mhead">Next games</div>':'<div class="fgnote">No upcoming games found.</div>';
+  let h=`<button class="mi" data-f data-nav="list" data-fgact="favteam"><span class="ml">${isFavTeam(t.id)?'★ In your teams on Explore · press to remove':'☆ Add to your teams on Explore'}</span></button>`;
+  h+=games.length?'<div class="mhead">Next games</div>':'<div class="fgnote">No upcoming games found.</div>';
   games.forEach((m,i)=>{const st=m.state==='in'?`${m.clock||'LIVE'} · ${m.h.sc}–${m.a.sc}`:dayHm(m.date);
     h+=`<button class="mi" data-f data-nav="list" data-tg="${i}"><span class="ml">${esc(m.h.n)} v ${esc(m.a.n)}<small>${esc(st)} · ${esc(FBT_LGNAME[m.lg]||'')}</small></span><i>›</i></button>`});
   if(club.length){h+=`<div class="mhead">Channels named after ${esc(t.n)}</div>`;
@@ -5210,10 +5241,90 @@ $('#fbgame').addEventListener('click',e=>{
 },true);
 $('#fbgame').addEventListener('click',e=>{
   if(!FBT.cur||!FBT.cur.team)return;
+  {const b=e.target.closest('[data-fgact="favteam"]');if(b){e.stopPropagation();const t=FBT.cur.team;toggleFavTeam(t);
+    b.querySelector('.ml').textContent=isFavTeam(t.id)?'★ In your teams on Explore · press to remove':'☆ Add to your teams on Explore';return}}
   const el=e.target.closest('[data-fg]');if(!el)return;e.stopPropagation();
   const c=FBT.flat[+el.dataset.fg];if(!c)return;
   LP.list=FBT.flat.slice();LP.ctx=FBT.cur.team.n;LP.ret=el;startLive(c);openLiveFull('home');
 },true);
+
+/* ---------- your teams: favourite clubs, shown first on Explore with their live score or next game ---------- */
+const FTM={list:store.get('favTeams',[]),sched:{},busy:false,t:0};
+const favTeams=()=>FTM.list;
+const isFavTeam=id=>FTM.list.some(t=>t.id===String(id));
+const teamOf=(m,k)=>({...m[k],lg:m.lg});
+function toggleFavTeam(t){
+  const id=String(t.id),i=FTM.list.findIndex(x=>x.id===id);
+  if(i>=0)FTM.list.splice(i,1);
+  else FTM.list.push({id,lg:t.lg,n:t.n,full:t.full||t.n,ab:t.ab||'',logo:t.logo||''});
+  store.set('favTeams',FTM.list);
+  toast(i>=0?`Removed ${t.n} from your teams`:`★ ${t.n} added to your teams on Explore`);
+  renderLiveStrip();if(tab==='football'&&topLayer().id==='stage')fbtBuild();
+  return i<0;
+}
+function teamGames(t){
+  const id=String(t.id),seen=new Set();
+  return [...(FBT.games||[]),...((FTM.sched[id]||{}).games||[])].filter(m=>(m.h.id===id||m.a.id===id)&&!seen.has(m.id)&&seen.add(m.id));
+}
+/* what to show for a club: live now, just finished, else the next game */
+function teamGame(t){
+  const g=teamGames(t),now=Date.now();
+  return g.find(m=>m.state==='in')
+    ||g.filter(m=>m.state==='post'&&now-m.date<5*3600e3).sort((a,b)=>b.date-a.date)[0]
+    ||g.filter(m=>m.state==='pre'&&m.date>now-3*3600e3).sort((a,b)=>a.date-b.date)[0]||null;
+}
+function teamLine(t,m){
+  if(!m)return FTM.busy||FBT.busy?'Finding the next game…':'No games coming up';
+  const home=m.h.id===String(t.id),opp=home?m.a:m.h,vs=`${home?'v':'@'} ${opp.n}`;
+  if(m.state==='in')return `${m.clock||'LIVE'} · ${m.h.sc}–${m.a.sc} ${vs}`;
+  if(m.state==='post')return `FT ${m.h.sc}–${m.a.sc} ${vs}`;
+  return `${sameDay(m.date,Date.now())?'Today '+hm(m.date):dayHm(m.date)} ${vs}`;
+}
+function teamTile(t){
+  const m=teamGame(t),live=m&&m.state==='in';
+  const crest=t.logo?`<img src="${esc(t.logo)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ini',textContent:'${esc((t.ab||t.n).slice(0,3))}'}))">`:`<span class="ini">${esc((t.ab||t.n).slice(0,3))}</span>`;
+  return `<button class="lt ltt${live?' tlive':''}" data-f data-lt="t:${esc(t.id)}"><span class="lg">${crest}</span><span class="li"><span class="ln">${esc(t.n)}</span><span class="nw">${live?'<b class="tdot"></b>':''}${esc(teamLine(t,m))}</span></span></button>`;
+}
+/* fixtures for the clubs: the week's games we already load, plus each club's own schedule (cups etc.) */
+async function ftRefresh(){
+  if(FTM.busy)return;
+  const live=favTeams().some(t=>{const m=teamGame(t);return m&&m.state==='in'});
+  if(FTM.t&&Date.now()-FTM.t<(live?60e3:10*60e3))return;
+  FTM.busy=true;FTM.t=Date.now();
+  try{
+    await Promise.allSettled([loadFootballTab(),...favTeams().map(async t=>{
+      const c=FTM.sched[t.id];if(c&&Date.now()-c.t<30*60e3&&!live)return;
+      const r=await getJSON(`${ESPN}${t.lg}/teams/${t.id}/schedule`,{},15000);
+      FTM.sched[t.id]={t:Date.now(),games:((r&&r.events)||[]).map(e=>fbParse(e,t.lg))};
+    })]);
+  }finally{FTM.busy=false}
+  if(tab==='explore'&&topLayer().id==='stage')renderLiveStrip();
+}
+setInterval(()=>{if(favTeams().length&&tab==='explore'&&topLayer().id==='stage')ftRefresh()},30e3);
+const tileTeam=el=>FTM.list.find(t=>t.id===el.dataset.lt.slice(2));
+/* OK on a club: its game (live or today) shows where to watch it; otherwise the club's fixtures */
+function openTeamTile(el){
+  const t=tileTeam(el);if(!t)return;
+  const m=teamGame(t);
+  if(m&&(m.state==='in'||(m.state==='pre'&&m.date-Date.now()<18*3600e3)))openGame(m,el);else openTeam(t,el);
+}
+function teamTileMenu(el){
+  const t=tileTeam(el);if(!t)return;const m=teamGame(t),i=FTM.list.indexOf(t);
+  const mv=d=>{const j=i+d;if(j<0||j>=FTM.list.length)return;[FTM.list[i],FTM.list[j]]=[FTM.list[j],FTM.list[i]];store.set('favTeams',FTM.list);renderLiveStrip();focusEl($(`[data-lt="t:${t.id}"]`))};
+  const items=[];
+  if(m&&m.state!=='post')items.push({label:`Find streams: ${m.h.n} v ${m.a.n}`,sub:teamLine(t,m),fn:()=>openGame(m,el)});
+  items.push({label:'Fixtures & club channels',fn:()=>openTeam(t,el)});
+  if(i>0)items.push({label:'◀ Move left',fn:()=>mv(-1)});
+  if(i<FTM.list.length-1)items.push({label:'Move right ▶',fn:()=>mv(1)});
+  items.push({label:'Remove from your teams',fn:()=>{toggleFavTeam(t);focusEl($('#lrow [data-f]')||$('[data-card="0"]'))}});
+  menu('★ '+(t.full||t.n),items);
+}
+/* hold OK on a game on the Football tab */
+function gameMenu(m,el){
+  const fav=k=>{const t=teamOf(m,k);return{label:isFavTeam(t.id)?`Remove ${t.n} from your teams`:`★ Add ${t.n} to your teams`,fn:()=>{toggleFavTeam(t);fbtBuild()}}};
+  menu(`${m.h.n} v ${m.a.n}`,[{label:'Find streams',fn:()=>openGame(m,el)},fav('h'),fav('a'),
+    {label:isFollowed(m.id)?'Stop following':'☆ Follow: goal & full-time alerts',fn:()=>{toggleFollow(m);fbtBuild()}}]);
+}
 
 
 /* ---------- Midnight theme: info panel for the poster you're on ---------- */
@@ -6084,7 +6195,7 @@ if(TABLET){
 const NPP=(typeof window.NativePip!=='undefined')?window.NativePip:null;
 const PIP_SIZES={s:['Small',420],m:['Medium',580],l:['Large',780]};
 const PIP_CORNERS={br:'Bottom right',bl:'Bottom left',tr:'Top right',tl:'Top left'};
-const PIP=Object.assign({on:false,kind:null,ch:null,vod:null,size:'m',corner:'br',vol:-1,errT:0},(()=>{const p=store.get('pip',{});return{size:PIP_SIZES[p.size]?p.size:'m',corner:PIP_CORNERS[p.corner]?p.corner:'br'}})());
+const PIP=Object.assign({on:false,kind:null,ch:null,vod:null,size:'m',corner:'br',vol:-1,mvol:1,snd:'main',mute:false,errT:0},(()=>{const p=store.get('pip',{});return{size:PIP_SIZES[p.size]?p.size:'m',corner:PIP_CORNERS[p.corner]?p.corner:'br'}})());
 /* the corner player: native when on the Fire TV, a <video> when previewing in a browser */
 const PP=(function(){
   let h5=null;const ls=[];
@@ -6130,6 +6241,7 @@ function pipGeom(){
 /* cut the window in the page and put the corner player in it */
 function pipPlace(){
   const st=$('#stage'),box=$('#pip');
+  document.documentElement.classList.toggle('pipR',PIP.on&&PIP.corner[1]==='r');
   if(!PIP.on){st.style.clipPath='';st.style.webkitClipPath='';return}
   const {x,y,w,h}=pipGeom(),r=16;
   Object.assign(box.style,{left:x+'px',top:y+'px',width:w+'px'});$('#pipHole').style.height=h+'px';
@@ -6142,20 +6254,25 @@ function pipPlace(){
 function pipCap(){
   if(!PIP.on)return;
   const live=PIP.kind==='live';
-  $('#pipCap').innerHTML=`<i class="${live?'lv':'jf'}">${live?'LIVE':'JELLYFIN'}</i><b>${esc(pipName())}</b><span>≡ options</span>`;
+  const snd=pipMain()?PIP.snd==='pip':!PIP.mute;
+  $('#pipCap').innerHTML=`<i class="${live?'lv':'jf'}">${live?'LIVE':'JELLYFIN'}</i><b>${esc(pipName())}</b><span>${snd?'🔊 ':''}hold ≡</span>`;
 }
 /* sound follows the big picture; with nothing full screen the corner has it */
+/* sound: the big picture by default; "Sound from the corner" swaps it; on its own the corner can be muted */
+const pipMain=()=>!!(V.active||LP.ch);
 function pipAudio(){
-  if(!PIP.on)return;
-  const v=(V.active||LP.ch)?0:1;
+  if(!PIP.on){if(PIP.mvol!==1){PIP.mvol=1;P.vol(1)}return}
+  const main=pipMain(),v=main?(PIP.snd==='pip'?1:0):(PIP.mute?0:1),mv=main&&PIP.snd==='pip'?0:1;
   if(v!==PIP.vol){PIP.vol=v;PP.vol(v)}
+  if(mv!==PIP.mvol){PIP.mvol=mv;P.vol(mv)}
 }
+function pipSound(to){PIP.snd=to;pipAudio();pipCap();toast(to==='pip'?'🔊 Sound from the corner':'🔊 Sound from the big picture')}
 function pipShow(){
   PIP.on=true;PIP.vol=-1;document.documentElement.classList.add('pip');
   pipCap();pipPlace();pipAudio();
 }
 function pipHide(){
-  PIP.on=false;PIP.kind=null;document.documentElement.classList.remove('pip');pipPlace();
+  PIP.on=false;PIP.kind=null;PIP.snd='main';PIP.mute=false;pipAudio();document.documentElement.classList.remove('pip');pipPlace();
 }
 const pipLiveOpts=c=>({url:liveUrl(c),live:true,ua:IP.ua,type:IP.fmt==='m3u8'?'hls':''});
 function pipPlayLive(c){
@@ -6206,7 +6323,7 @@ function pipLand(ret){
 }
 /* ⇄ swap the big picture and the corner */
 function pipSwap(){
-  if(!PIP.on)return;
+  if(!PIP.on)return;PIP.snd='main';
   const ps=PP.state(),ppos=ps.pos>0?ps.pos:0;
   if(V.active){                                   // film full screen, channel in the corner
     if(PIP.kind!=='live')return;
@@ -6268,7 +6385,8 @@ function pipItems(){
   if(PIP.on){
     out.push({label:'⇄ Swap with the corner',sub:pipName(),fn:pipSwap});
     if(ipOn())out.push({label:'▣ Change the corner channel',menu:pipChanMenu});
-    out.push({label:'Corner size & position',sub:`${PIP_SIZES[PIP.size][0]} · ${PIP_CORNERS[PIP.corner]}`,menu:pipSetMenu});
+    out.push({label:pipMain()&&PIP.snd==='pip'?'🔊 Sound: corner · switch to big picture':'🔊 Sound: big picture · switch to corner',fn:()=>pipSound(PIP.snd==='pip'?'main':'pip')});
+    out.push({label:'Corner size & position…',sub:`${PIP_SIZES[PIP.size][0]} · ${PIP_CORNERS[PIP.corner]} · or hold ≡ anywhere`,fn:()=>setTimeout(pipPanel,0)});
     out.push({label:'✕ Close the corner picture',fn:pipClose});
   }else{
     if(V.active||(LP.ch&&!LP.catchup))out.push({label:'▣ Picture-in-picture',sub:'Shrink this to a corner and keep browsing',fn:pipFromMain});
@@ -6277,15 +6395,37 @@ function pipItems(){
   return out;
 }
 /* ≡ while browsing with something in the corner */
-function pipMenu(){
-  const st=PP.state();
-  menu(pipName(),[
-    {label:'⤢ Full screen',fn:pipFull},
-    {label:st.pwr===false?'▶ Play':'❚❚ Pause',fn:()=>PP.toggle()},
-    ...(PIP.kind==='live'&&ipOn()?[{label:'▣ Change channel',menu:pipChanMenu}]:[]),
-    {label:'Size & position',sub:`${PIP_SIZES[PIP.size][0]} · ${PIP_CORNERS[PIP.corner]}`,menu:pipSetMenu},
-    {label:'✕ Close picture-in-picture',fn:pipClose},
-  ]);
+function pipMenu(){pipPanel()}
+/* hold ≡: everything for the corner picture in one list (sound, swap, size, position) that stays open while you change it */
+function pipPanelDef(){
+  if(!PIP.on){
+    const it=pipItems();
+    return{title:'Picture-in-picture',items:it.length?it:[{label:'Nothing to show in the corner',sub:'Play something first, then hold ≡',fn:()=>{}}]};
+  }
+  const st=PP.state(),main=pipMain(),items=[];
+  items.push({header:'Sound'});
+  if(main){
+    items.push({label:'Big picture',sel:PIP.snd!=='pip',keep:true,fn:()=>pipSound('main')});
+    items.push({label:'Corner picture',sub:pipName(),sel:PIP.snd==='pip',keep:true,fn:()=>pipSound('pip')});
+  }else items.push({label:PIP.mute?'🔇 Corner is muted · press for sound':'🔊 Corner has the sound · press to mute',keep:true,fn:()=>{PIP.mute=!PIP.mute;pipAudio();pipCap()}});
+  items.push({header:pipName()||'Corner'});
+  if(main)items.push({label:'⇄ Swap big picture and corner',fn:pipSwap});
+  items.push({label:'⤢ Make the corner full screen',fn:pipFull});
+  items.push({label:st.pwr===false?'▶ Play the corner':'❚❚ Pause the corner',keep:true,fn:()=>{PP.toggle();setTimeout(()=>{if(topLayer().id==='pmenu'&&M.stack.length&&M.stack[M.stack.length-1].pip){const top=M.stack[M.stack.length-1],a=document.activeElement,i=a&&a.dataset.mi;const s=pipPanelDef();top.items=s.items;renderMenu();if(i!=null)focusEl($(`#pmList [data-mi="${i}"]`))}},400)}});
+  if(PIP.kind==='live'&&ipOn())items.push({label:'▣ Change the corner channel',menu:pipChanMenu});
+  items.push({header:'Size'});
+  Object.entries(PIP_SIZES).forEach(([k,[l]])=>items.push({label:l,sel:PIP.size===k,keep:true,fn:()=>{PIP.size=k;pipSave();pipPlace()}}));
+  items.push({header:'Position'});
+  Object.entries(PIP_CORNERS).forEach(([k,l])=>items.push({label:l,sel:PIP.corner===k,keep:true,fn:()=>{PIP.corner=k;pipSave();pipPlace()}}));
+  items.push({header:' '});
+  items.push({label:'✕ Close picture-in-picture',fn:pipClose});
+  return{title:'▣ Picture-in-picture',items};
+}
+function pipPanel(){
+  const d=pipPanelDef();menu(d.title,d.items,pipPanelDef);
+  const top=M.stack[M.stack.length-1];top.pip=true;
+  /* land on the sound choice that isn't selected, so one OK switches it */
+  const f=$('#pmList .mi:not(.sel)');if(PIP.on&&f)focusEl(f);
 }
 PP.on(e=>{
   if(!PIP.on)return;
