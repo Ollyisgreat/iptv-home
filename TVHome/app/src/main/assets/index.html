@@ -972,10 +972,6 @@ html.playing #gHole .pv{display:none}
 /* menus (track pickers, options) */
 #pmenu{background:linear-gradient(90deg,rgba(0,0,0,0) 50%,rgba(0,0,0,.45))}
 .pm{position:absolute;right:0;top:0;bottom:0;width:600px;padding:56px 34px 40px;background:rgba(18,19,24,.97);box-shadow:-20px 0 60px rgba(0,0,0,.5);display:flex;flex-direction:column;animation:slideR .2s ease-out}
-/* the corner picture is on the right: menus open on the left so it doesn't cover them */
-html.pipR #pmenu .pm{right:auto;left:0;box-shadow:20px 0 60px rgba(0,0,0,.5)}
-html.pipR[data-theme="bento"] #pmenu .pm{left:70px}
-html.pipR #pmenu{background:linear-gradient(270deg,rgba(0,0,0,0) 50%,rgba(0,0,0,.45))}
 .pmt{font-size:36px;font-weight:700;margin:0 14px 18px}
 .mhead{font-size:18px;text-transform:uppercase;letter-spacing:1.4px;color:var(--muted);font-weight:700;margin:22px 22px 8px}
 .mi .cur{color:#30d158;font-style:normal;margin-right:8px}
@@ -1066,6 +1062,7 @@ html.pipR #pmenu{background:linear-gradient(270deg,rgba(0,0,0,0) 50%,rgba(0,0,0,
 
 /* picture-in-picture: the corner window (the page has a hole cut where the video shows) */
 #pip{display:none;position:absolute;z-index:95;pointer-events:none}
+html.pip #pmenu{z-index:96}
 html.pip #pip{display:block}
 html.pip,html.pip body{background:transparent!important}
 #pipHole{border-radius:16px;box-shadow:0 0 0 3px rgba(255,255,255,.9),0 24px 60px rgba(0,0,0,.55)}
@@ -1365,7 +1362,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v44</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v45</small></h2>
       <h3>Jellyfin server</h3>
       <label class="f">Server address</label>
       <input class="in" data-f id="sServer" placeholder="http://192.168.1.20:8096" inputmode="url">
@@ -3337,7 +3334,7 @@ $('#live').addEventListener('click',e=>{
 
 /* ---------- option + track menus (shared by both players) ---------- */
 const M={stack:[],ret:null};
-function menu(title,items,gen){if(!M.stack.length)M.ret=document.activeElement;M.stack.push({title,items,gen});$('#pmenu').classList.add('open');renderMenu()}
+function menu(title,items,gen){if(!M.stack.length)M.ret=document.activeElement;M.stack.push({title,items,gen});$('#pmenu').classList.add('open');renderMenu();pipMenuCut()}
 function renderMenu(){
   const m=M.stack[M.stack.length-1];$('#pmTitle').textContent=m.title;
   $('#pmList').innerHTML=m.items.map((it,i)=>it.header?`<div class="mhead">${esc(it.header)}</div>`:`<button class="mi${it.sel?' sel':''}" data-f data-nav="list" data-mi="${i}"><span class="ml">${it.cur?'<i class="cur">▶</i>':''}${esc(it.label)}${it.sub?`<small>${esc(it.sub)}</small>`:''}</span>${it.sel?'<i>✓</i>':it.menu?'<i>›</i>':''}</button>`).join('');
@@ -3347,7 +3344,7 @@ function renderMenu(){
 function closeMenu(all){
   if(all)M.stack=[];else M.stack.pop();
   if(M.stack.length){renderMenu();return}
-  $('#pmenu').classList.remove('open');
+  $('#pmenu').classList.remove('open');pipMenuCut();
   const r=M.ret;M.ret=null;if(r&&document.contains(r)&&visible(r))focusEl(r);
 }
 $('#pmenu').addEventListener('click',e=>{
@@ -6241,13 +6238,17 @@ function pipGeom(){
 /* cut the window in the page and put the corner player in it */
 function pipPlace(){
   const st=$('#stage'),box=$('#pip');
-  document.documentElement.classList.toggle('pipR',PIP.on&&PIP.corner[1]==='r');
   if(!PIP.on){st.style.clipPath='';st.style.webkitClipPath='';return}
   const {x,y,w,h}=pipGeom(),r=16;
   Object.assign(box.style,{left:x+'px',top:y+'px',width:w+'px'});$('#pipHole').style.height=h+'px';
   const round=`M${x+r} ${y}H${x+w-r}A${r} ${r} 0 0 1 ${x+w} ${y+r}V${y+h-r}A${r} ${r} 0 0 1 ${x+w-r} ${y+h}H${x+r}A${r} ${r} 0 0 1 ${x} ${y+h-r}V${y+r}A${r} ${r} 0 0 1 ${x+r} ${y}Z`;
-  const cp=CSS.supports&&CSS.supports('clip-path','path(evenodd, "M0 0H1Z")')?`path(evenodd, "M0 0H1920V1080H0Z ${round}")`
-    :`polygon(evenodd, 0 0, 1920px 0, 1920px 1080px, 0 1080px, 0 0, ${x}px ${y}px, ${x}px ${y+h}px, ${x+w}px ${y+h}px, ${x+w}px ${y}px, ${x}px ${y}px)`;
+  /* a menu open on top: the part of the corner it covers stays drawn (page over picture), so the menu sits over the PiP */
+  let cov='',covP='';const pm=$('#pmenu').classList.contains('open')&&$('#pmenu .pm');
+  if(pm){const sr=st.getBoundingClientRect(),k=sr.width/1920||1,r2=pm.getBoundingClientRect();
+    const l=Math.max(x,(r2.left-sr.left)/k),t=Math.max(y,(r2.top-sr.top)/k),rr=Math.min(x+w,(r2.right-sr.left)/k),bb=Math.min(y+h,(r2.bottom-sr.top)/k);
+    if(rr>l&&bb>t){cov=` M${l} ${t}H${rr}V${bb}H${l}Z`;covP=`, ${x}px ${y}px, ${l}px ${t}px, ${rr}px ${t}px, ${rr}px ${bb}px, ${l}px ${bb}px, ${l}px ${t}px, ${x}px ${y}px`}}
+  const cp=CSS.supports&&CSS.supports('clip-path','path(evenodd, "M0 0H1Z")')?`path(evenodd, "M0 0H1920V1080H0Z ${round}${cov}")`
+    :`polygon(evenodd, 0 0, 1920px 0, 1920px 1080px, 0 1080px, 0 0, ${x}px ${y}px, ${x}px ${y+h}px, ${x+w}px ${y+h}px, ${x+w}px ${y}px, ${x}px ${y}px${covP}, 0 0)`;
   st.style.clipPath=cp;st.style.webkitClipPath=cp;
   PP.rect($('#pipHole'));requestAnimationFrame(()=>PP.rect($('#pipHole')));
 }
@@ -6360,6 +6361,8 @@ function pipClose(){
   PP.stop();pipHide();PIP.ch=null;PIP.vod=null;
   if(ovTheme()&&homeOn())setTimeout(()=>{if(BT.on)btLoad(true);if(MD.on)mdLoad(true)},600);
 }
+/* redraw the hole when a menu opens / closes (and once its slide-in has finished) */
+function pipMenuCut(){if(!PIP.on)return;pipPlace();setTimeout(()=>{if(PIP.on)pipPlace()},260)}
 function pipSave(){store.set('pip',{size:PIP.size,corner:PIP.corner})}
 function pipSetMenu(){
   return{title:'Picture-in-picture',items:[
