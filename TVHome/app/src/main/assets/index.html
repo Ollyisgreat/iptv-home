@@ -1370,7 +1370,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v47</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v48</small></h2>
       <h3>App</h3>
       <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
       <div class="status" id="uStatus"></div>
@@ -2607,7 +2607,10 @@ window.tvMenu=function(fromKey){
   else if(el&&el.dataset.lt&&el.dataset.lt[0]==='t')teamTileMenu(el);
   else if(el&&el.dataset.lt)liveTileMenu(el);
   else if(el&&el.dataset.fi!=null){const m=FBT.items[+el.dataset.fi];if(m)gameMenu(m,el)}
-  else if(fromKey)openTvGuide();      // the ≡ button (not a long OK press) opens the TV guide
+  else if(fromKey){                   // the ≡ button (not a long OK press) opens Settings
+    if(homeOn()){hideTypo();hideGlass();hideMid();hideBento();TY.ret=true}
+    openSettings();
+  }
 };
 window.tvBack=function(){
   if(routeKey('back'))return;
@@ -4043,7 +4046,7 @@ function openSettings(section){
   setIStatus();
   syncSettings();$('#settings').classList.add('open');updCheck(true);
   if(section==='iptv'){const el=$('#iServer');$('#settings .sheet').scrollTop=0;focusEl(el)}
-  else focusEl(S.token?$('#sDone'):$('#sServer'));
+  else{$('#settings .sheet').scrollTop=0;focusEl($('#sUpdate'))}   // always open at the top
 }
 function setIStatus(t,c){
   if(t==null){
