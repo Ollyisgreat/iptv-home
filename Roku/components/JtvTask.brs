@@ -300,19 +300,29 @@ function rule(k as string, x as object) as boolean
 end function
 
 ' ---------- schedules ----------
-function hash(s as string) as dynamic
-  h = 7&
+' small, overflow-safe string hash (plain 32-bit maths, same on every Roku)
+function hash(s as string) as integer
+  h = 7
   b = CreateObject("roByteArray")
   b.FromAsciiString(s)
   for each c in b
-    h = (h * 31& + c) mod 2147483647&
+    h = (h * 31 + c) mod 2147483
   end for
   return h
 end function
 
+sub seed(v as integer)
+  m.rs = (v mod 2147483646) + 1
+end sub
+
+' Park-Miller random number, Schrage's trick so nothing overflows
 function rnum() as double
-  m.rs = (m.rs * 1103515245& + 12345&) mod 2147483648&
-  return Cdbl(m.rs) / Cdbl(2147483648&)
+  hi = m.rs \ 127773
+  lo = m.rs mod 127773
+  s = 16807 * lo - 2836 * hi
+  if s <= 0 then s = s + 2147483647
+  m.rs = s
+  return Cdbl(s) / Cdbl(2147483647)
 end function
 
 ' every title spread evenly across one long loop, series kept in episode order
@@ -327,7 +337,7 @@ function plan(c as object) as object
   for each id in c.ids
     x = by[id]
     if x <> invalid then
-      m.rs = 0& + hash(c.name + "|" + id)
+      seed(hash(c.name + "|" + id))
       rnum()
       if x.t = "M" then
         d = x.r
@@ -339,7 +349,8 @@ function plan(c as object) as object
           ne = E.count()
           n = ne
           if n > 400 then n = 400
-          st = Int(rnum() * ne)
+          st = Int(rnum() * ne) mod ne
+          if st < 0 then st = 0
           o = rnum()
           for k = 0 to n - 1
             ep = E[(st + k) mod ne]
