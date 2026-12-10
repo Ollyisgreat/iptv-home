@@ -1526,7 +1526,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v55</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">TV Home v56</small></h2>
       <h3>App</h3>
       <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
       <div class="status" id="uStatus"></div>
@@ -3756,37 +3756,21 @@ function jtBuild(L){
   const britCom=x=>S(x)&&!panel(x)&&(N(x,JTBRITCOM_RE)||(x.uk&&G(x,/comedy/)&&scripted(x)));
   const usCom=x=>S(x)&&!britCom(x)&&(N(x,JTUSCOM_RE)||(x.us&&G(x,/comedy/)&&scripted(x)));
   const m=new Date().getMonth(),d=new Date().getDate(),xmasSeason=(m===10&&d>=15)||m===11||(m===0&&d<=6);
+  const starWars=x=>/star wars|mandalorian|^andor$|obi-wan|boba fett|^ahsoka$|rogue one|^solo\b|the acolyte|skeleton crew/i.test(x.n);
+  /* Olly's channels, in his order */
   const DEFS=[
-    xmasSeason&&['Christmas',x=>N(x,JTXMAS_RE)||/christmas/.test(x._k)],
-    ['WWE',wwe],['AEW',aew],['Ring of Honor',roh],['Wrestling',wrest],
-    ['The Traitors',x=>N(x,/traitors/i)],
+    ['WWE',wwe],
+    ['AEW',aew],
+    ['All Other Wrestling',x=>wrest(x)&&!wwe(x)&&!aew(x)],
+    ['Simpsons',x=>N(x,/simpsons/i)],
+    ['Futurama',x=>N(x,/futurama/i)],
     ['Reality TV',reality],
-    ['British Panel Shows',panel],
-    ['Quiz & Game Shows',x=>quiz(x)&&!panel(x)],
-    ['British Comedy',britCom],
-    ['American Sitcoms',usCom],
-    ['Cartoons for Grown-ups',adultToon],
-    ['Crime Drama',x=>S(x)&&G(x,/crime/)&&!G(x,/comedy/)&&scripted(x)],
-    ['Drama Box Sets',x=>S(x)&&G(x,/drama/)&&!G(x,/crime|comedy/)&&scripted(x)],
-    ['Horror Films',x=>M(x)&&G(x,/horror/)],
-    ['Action Films',x=>M(x)&&G(x,/action/)&&!anim(x)],
-    ['Comedy Films',x=>M(x)&&G(x,/comedy/)&&!anim(x)&&!kids(x)],
-    ['Thrillers',x=>M(x)&&G(x,/thriller|mystery/)&&!G(x,/horror/)],
-    ['Superheroes',x=>N(x,JTHERO_RE)||/marvel|dc comics|dc entertainment|dc studios/.test(x._s)||/superhero/.test(x._k)],
-    ['Sci-Fi',x=>G(x,/science fiction|sci-fi/)&&!anim(x)],
-    ['Fantasy & Adventure',x=>M(x)&&G(x,/fantasy|adventure/)&&!G(x,/science fiction|sci-fi/)&&!anim(x)&&!kids(x)],
-    ['Rom-Coms & Romance',x=>M(x)&&G(x,/romance/)],
-    ['Kids & Family',x=>(kids(x)||(M(x)&&anim(x)))&&!adultToon(x)&&!G(x,/horror/)],
-    ['Anime',x=>G(x,/anime/)||(anim(x)&&x.jp)],
-    ['True Crime',trueCrime],
-    ['Sport Documentaries',sportDoc],
-    ['Documentaries',x=>docu(x)&&!trueCrime(x)&&!sportDoc(x)],
-    ['War & History',x=>G(x,/\bwar\b|history/)&&!docu(x)],
-    ['Westerns',x=>G(x,/western/)],
-    ['80s & 90s Films',x=>M(x)&&!wrest(x)&&x.y>=1980&&x.y<=1999],
-    ['Classic Films',x=>M(x)&&!wrest(x)&&x.y>0&&x.y<1980],
-    ['Movies',x=>M(x)&&!wrest(x)],['TV Shows',x=>S(x)&&!wrest(x)],
-  ].filter(Boolean);
+    ['Love Island TV',x=>N(x,/love island/i)],
+    ['Movies',x=>M(x)&&!wrest(x)],
+    ['Star Wars',starWars],
+    ['Documentaries',docu],
+    ['Sitcoms',x=>britCom(x)||usCom(x)],
+  ];
   const ch=[];
   DEFS.forEach(([name,fn])=>{
     if(ch.length>=32)return;
