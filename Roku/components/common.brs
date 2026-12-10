@@ -133,10 +133,19 @@ function thm() as object
   if m.pal <> invalid then return m.pal
   if m.global.theme = "light" then
     m.pal = {light: true, bg1: "0xE7E9EEFF", bg2: "0xF7F8FAFF", text: "0x1D1D1FFF", muted: "0x6E6E73FF", glass: "0xFFFFFF8C", glassB: "0xFFFFFFD9", glassS: "0xFFFFFFD1", card: "0xD9DCE2FF", pill: "0xFFFFFFFF", pillText: "0x1D1D1FFF", ring: "0xFFFFFFFF", accent: "0x0A84FFFF", gbg: "0xEEF0F4FF", gpanel: "0x0000000B", input: "0xFFFFFFFF", overlay: "0xE6E8EEF0", ok: "0x30B754FF", err: "0xFF453AFF", stage: "pkg:/images/stage_light.png", shade: "pkg:/images/shade_light.png", focusMuted: "0x666666FF", lgbg: "0x7F7F7F21", bar: "0x7F7F7F40"}
+  else if m.global.theme = "midnight" then
+    m.pal = palDark()
+    m.pal.append({mid: true, bg1: "0x070A16FF", bg2: "0x141D3DFF", text: "0xF4F6FFFF", muted: "0x8D96B8FF", glass: "0x788CFF14", glassB: "0x8CA0FF29", glassS: "0x10162EF2", card: "0x161E3CFF", pill: "0xFFFFFFFF", pillText: "0x0A0F24FF", accent: "0x4F7CFFFF", gbg: "0x080C1CFF", gpanel: "0x788CFF0F", input: "0x1A2346FF", overlay: "0x050814F0"})
   else
     m.pal = palDark()
+    if m.global.theme = "glass" then m.pal.glassTheme = true
   end if
   return m.pal
+end function
+
+' the version name people see in Settings
+function APP_VER() as string
+  return "KryptonV1"
 end function
 
 function palDark() as object

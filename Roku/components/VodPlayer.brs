@@ -77,6 +77,13 @@ function open(p as object) as dynamic
   m.top.setFocus(true)
   m.clockT.control = "start"
   clockTick()
+  m.chan = p.chan
+  m.chList = []
+  if m.chan <> invalid then
+    m.jt = m.global.jtv
+    m.jt.observeFieldScoped("resp", "onJtv")
+    m.jt.req = {op: "list", tag: "vod"}
+  end if
   start(p.item, Int(num(p.start)))
   return invalid
 end function
@@ -100,12 +107,13 @@ sub start(it as object, startSec as integer)
     m.tTitle.text = toStr(it.Name)
     m.tSub.text = toStr(it.ProductionYear)
   end if
+  if m.chan <> invalid then m.tSub.text = pad2(m.chan.num) + " " + toStr(m.chan.name) + " · " + m.tSub.text
   buildBtns()
   a = acct()
   body = FormatJson({"DeviceProfile": rokuProfile(), "UserId": a.uid, "MaxStreamingBitrate": 60000000})
   jf("info", "/Items/" + toStr(it.Id) + "/PlaybackInfo?UserId=" + a.uid + "&IsPlayback=true&AutoOpenLiveStream=true&MaxStreamingBitrate=60000000", {method: "POST", body: body})
   jf("segs", "/MediaSegments/" + toStr(it.Id) + "?includeSegmentTypes=Intro&includeSegmentTypes=Outro")
-  if toStr(it.Type) = "Episode" and toStr(it.SeriesId) <> "" then
+  if m.chan = invalid and toStr(it.Type) = "Episode" and toStr(it.SeriesId) <> "" then
     jf("nextep", "/Shows/" + toStr(it.SeriesId) + "/Episodes?UserId=" + a.uid + "&StartItemId=" + toStr(it.Id) + "&Limit=2&Fields=Overview")
   end if
 end sub
@@ -227,6 +235,8 @@ end sub
 ' ---------- reporting back to Jellyfin ----------
 sub rep(path as string, sec as dynamic, keep as boolean)
   if m.ms = invalid then return
+  ' channels are like live TV: they don't touch Continue watching
+  if m.chan <> invalid then return
   aa = {"ItemId": toStr(m.it.Id), "MediaSourceId": toStr(m.ms.Id), "PlaySessionId": m.psid, "PlayMethod": m.method, "CanSeek": true, "IsPaused": (m.v.state = "paused"), "PositionTicks": "@@T@@"}
   s = Int(num(sec))
   t = "0"
@@ -259,7 +269,11 @@ sub onState()
   else if s = "buffering" then
     m.paused.visible = false
   else if s = "finished" then
-    if m.nextItem <> invalid and not m.nextDismissed then
+    if m.chan <> invalid then
+      m.msg.text = "Up next on " + toStr(m.chan.name) + "…"
+      m.msg.visible = true
+      m.jt.req = {op: "next", tag: "vod", i: m.chan.i, idx: m.chan.idx}
+    else if m.nextItem <> invalid and not m.nextDismissed then
       playNext()
     else
       leave()
@@ -346,6 +360,7 @@ end sub
 
 sub leave()
   m.nextT.control = "stop"
+  if m.chan <> invalid then m.jt.unobserveFieldScoped("resp")
   stopReport()
   m.v.unobserveFieldScoped("state")
   m.v.unobserveFieldScoped("position")
@@ -430,6 +445,7 @@ end sub
 sub buildBtns()
   m.btnG.removeChildrenIndex(m.btnG.getChildCount(), 0)
   defs = [{k: "pp", t: "Pause", ic: "pause"}, {k: "rw", t: "10s", ic: "restart"}, {k: "ff", t: "30s"}, {k: "audio", t: "Audio"}, {k: "subs", t: "Subtitles"}]
+  if m.chan <> invalid then defs = [{k: "chans", t: "Channels"}, {k: "pp", t: "Pause", ic: "pause"}, {k: "audio", t: "Audio"}, {k: "subs", t: "Subtitles"}]
   if m.nextItem <> invalid then defs.push({k: "nextep", t: "Next episode"})
   m.btns = []
   x = 0
@@ -533,6 +549,59 @@ sub btnAction(k as string)
     trackMenu("subs")
   else if k = "nextep" then
     playNext()
+  else if k = "chans" then
+    chanMenu()
+  end if
+end sub
+
+' ---------- Jelly TV channel mode ----------
+sub zap(d as integer)
+  n = Int(num(m.chan.n))
+  if n < 1 then return
+  i = (Int(num(m.chan.i)) + d + n) mod n
+  tuneTo(i)
+end sub
+
+sub tuneTo(i as integer)
+  m.msg.text = "Tuning…"
+  m.msg.visible = true
+  m.jt.req = {op: "tune", tag: "vod", i: i}
+end sub
+
+sub chanMenu()
+  items = []
+  for each c in m.chList
+    items.push({label: pad2(c.num) + "  " + toStr(c.name), subtxt: toStr(c.now.line), sel: c.name = m.chan.name})
+  end for
+  if items.count() = 0 then return
+  mn = scene().callFunc("push", {view: "SideMenu", title: "Channels", items: items})
+  mn.observeField("chosen", "onChan")
+end sub
+
+sub onChan(e as object)
+  i = e.getData()
+  if i < 0 or i >= m.chList.count() then return
+  tuneTo(i)
+end sub
+
+sub onJtv(e as object)
+  r = e.getData()
+  if r = invalid then return
+  if toStr(r.tag) <> "vod" then return
+  if r.op = "list" then
+    if isTrue(r.ok) then m.chList = r.ch
+  else if r.op = "tune" or r.op = "next" then
+    if not isTrue(r.ok) then
+      leave()
+      return
+    end if
+    m.chan = {i: r.i, idx: r.idx, n: r.n, name: r.name, num: r.num}
+    c = cfg()
+    c.jtvLast = r.name
+    setCfg(c)
+    m.started = false
+    m.v.control = "stop"
+    start(r.item, Int(num(r.off)))
   end if
 end sub
 
@@ -618,6 +687,10 @@ function onKeyEvent(key as string, press as boolean) as boolean
     return true
   end if
   if not m.shown then
+    if m.chan <> invalid and (key = "up" or key = "down" or key = "channelup" or key = "channeldown") then
+      if key = "up" or key = "channelup" then zap(-1) else zap(1)
+      return true
+    end if
     if key = "OK" then
       if m.skip.visible then
         skipIntro()

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Jelly TV: the channel list with what's on now, a big preview and Up next -->
+<component name="JellyTV" extends="Group">
+  <interface>
+    <function name="open"/>
+    <function name="onReturn"/>
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/common.brs"/>
+  <script type="text/brightscript" uri="pkg:/components/JellyTV.brs"/>
+</component>

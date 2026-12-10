@@ -1,7 +1,7 @@
 sub init()
   c = loadCfg()
   th = toStr(c.theme)
-  if th <> "light" then th = "dark"
+  if th <> "light" and th <> "midnight" and th <> "glass" then th = "dark"
   v = CreateObject("roSGNode", "Video")
   v.width = 1920
   v.height = 1080
@@ -12,7 +12,9 @@ sub init()
   vbg = CreateObject("roSGNode", "Rectangle")
   vbg.color = "0x000000FF"
   vbg.visible = false
-  m.global.addFields({cfg: c, devId: CreateObject("roDeviceInfo").GetChannelClientId(), theme: th, alt: {}, imgv: "", vid: v, live: live, playingId: "", guideCat: "", vbg: vbg, epgCache: {}})
+  jt = CreateObject("roSGNode", "JtvTask")
+  jt.control = "RUN"
+  m.global.addFields({jtv: jt, cfg: c, devId: CreateObject("roDeviceInfo").GetChannelClientId(), theme: th, alt: {}, imgv: "", vid: v, live: live, playingId: "", guideCat: "", vbg: vbg, epgCache: {}})
   m.top.backgroundURI = ""
   m.stack = []
   m.curTab = "explore"
@@ -26,7 +28,6 @@ sub init()
   m.layer = grp(m.top)
   m.toastG = grp(m.top)
   m.toastT = mkTimer(2.6, "hideToast")
-  m.tabT = mkTimer(0.35, "pendingTab")
   m.clockT = mkTimer(10, "tick", true)
   m.clockT.control = "start"
   m.global.observeField("theme", "onTheme")
@@ -81,9 +82,11 @@ sub build()
   m.amb.opacity = 0
   m.pages = {}
   m.pageG = grp(m.ui)
-  for each k in ["explore", "movies", "shows"]
+  for each k in PAGE_IDS()
     if k = "explore" then
       pg = CreateObject("roSGNode", "ExplorePage")
+    else if k = "football" or k = "wrestling" then
+      pg = CreateObject("roSGNode", pageComp(k))
     else
       pg = CreateObject("roSGNode", "LibPage")
       pg.section = k
@@ -99,12 +102,41 @@ sub build()
   focusHeader("tabs", tabIndex(m.curTab))
 end sub
 
+' the pages that live under a tab (the rest open on top)
+function PAGE_IDS() as object
+  if m.pageIds <> invalid then return m.pageIds
+  out = ["explore", "movies", "shows"]
+  for each k in ["football", "wrestling"]
+    n = CreateObject("roSGNode", pageComp(k))
+    if n <> invalid then out.push(k)
+  end for
+  m.pageIds = out
+  return out
+end function
+
+function pageComp(k as string) as string
+  if k = "football" then return "FootballPage"
+  return "WrestlingPage"
+end function
+
+function isPage(id as string) as boolean
+  for each k in PAGE_IDS()
+    if k = id then return true
+  end for
+  return false
+end function
+
 sub buildHeader()
   p = thm()
   m.hdr = grp(m.ui)
   lbl(m.hdr, 110, 52, "For you", 78, "s", p.text)
   m.tabs = []
-  defs = [{id: "explore", t: "Explore"}, {id: "movies", t: "Movies"}, {id: "shows", t: "Shows"}, {id: "guide", t: "IPTV Guide", icon: "tv", outline: true}, {id: "search", t: "Search movies", icon: "search"}]
+  defs = [{id: "explore", t: "Explore"}, {id: "movies", t: "Movies"}, {id: "shows", t: "Shows"}, {id: "jtv", t: "Jelly TV"}, {id: "guide", t: "IPTV"}]
+  for each pid in PAGE_IDS()
+    if pid = "football" then defs.push({id: "football", t: "Football"})
+    if pid = "wrestling" then defs.push({id: "wrestling", t: "Wrestling"})
+  end for
+  defs.push({id: "search", t: "Search movies", icon: "search"})
   for each d in defs
     g = grp(m.hdr, 0, 172)
     t = {id: d.id, g: g, outline: isTrue(d.outline)}
@@ -147,7 +179,6 @@ sub layoutTabs()
     if t.id = "search" then vis = (m.curTab = "movies" or m.curTab = "shows")
     t.g.visible = vis
     if vis then
-      if t.id = "guide" then x = x + 18
       if t.id = "search" then
         x = x + 6
         if m.curTab = "movies" then t.l.text = "Search movies" else t.l.text = "Search shows"
@@ -306,14 +337,6 @@ function openTab(p as dynamic) as dynamic
   return invalid
 end function
 
-sub pendingTab()
-  if not m.hdrF.hasFocus() or m.hz <> "tabs" then return
-  t = m.tabs[m.hi]
-  if t.id = "explore" or t.id = "movies" or t.id = "shows" then
-    if t.id <> m.curTab then showPage(t.id, false)
-  end if
-end sub
-
 sub focusHeader(z as string, i as integer)
   pg = m.pages[m.curTab]
   if pg <> invalid then pg.callFunc("blur", {})
@@ -321,7 +344,6 @@ sub focusHeader(z as string, i as integer)
   m.hi = i
   m.hdrF.setFocus(true)
   paintHeader()
-  if z = "tabs" then restart(m.tabT)
 end sub
 
 function headerDown(p as dynamic) as dynamic
@@ -503,13 +525,7 @@ function onKeyEvent(key as string, press as boolean) as boolean
     if m.hz = "tools" then
       focusHeader("tabs", tabIndex(m.curTab))
     else
-      t = m.tabs[m.hi]
-      if t.id = "explore" or t.id = "movies" or t.id = "shows" then
-        if t.id <> m.curTab then showPage(t.id, false)
-        downIntoPage()
-      else
-        downIntoPage()
-      end if
+      downIntoPage()
     end if
   else if key = "OK" then
     if m.hz = "tools" then
@@ -518,6 +534,8 @@ function onKeyEvent(key as string, press as boolean) as boolean
       t = m.tabs[m.hi]
       if t.id = "guide" then
         push({view: "GuideView"})
+      else if t.id = "jtv" then
+        if jfOn() then push({view: "JellyTV"}) else toast({text: "Connect Jellyfin in Settings to get Jelly TV"})
       else if t.id = "search" then
         push({view: "SearchView", mode: m.curTab})
       else

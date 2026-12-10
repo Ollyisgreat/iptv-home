@@ -39,6 +39,8 @@ sub draw()
   m.els = []
   c = m.global.cfg
   lbl(b, 0, 0, "Settings", 46, "s", p.text)
+  vl = lbl(b, 0, 16, APP_VER(), 22, "r", p.muted, 980)
+  vl.horizAlign = "right"
   h3(b, 74, "Jellyfin")
   fl(b, 0, 112, "Server address")
   inField(b, 0, 142, 980, "jfServer", "https://your-server/jellyfin", 0)
@@ -66,7 +68,9 @@ sub draw()
   fl(b, 0, 944, "Theme")
   th = m.global.theme
   btn(b, 0, 974, "Light", "theme:light", iif(th = "light", "sel", ""), 7)
-  btn(b, 0, 974, "Dark", "theme:dark", iif(th <> "light", "sel", ""), 7)
+  btn(b, 0, 974, "Dark", "theme:dark", iif(th = "dark", "sel", ""), 7)
+  btn(b, 0, 974, "Midnight", "theme:midnight", iif(th = "midnight", "sel", ""), 7)
+  btn(b, 0, 974, "Glass", "theme:glass", iif(th = "glass", "sel", ""), 7)
   h3(b, 1060, "Live TV")
   btn(b, 0, 1098, "Clear recently watched", "clear", "danger", 8)
   btn(b, 0, 1188, "Done", "done", "primary", 9)
