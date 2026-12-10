@@ -20,10 +20,11 @@ sub work()
       q = msg.getData()
       if q <> invalid then
         out = invalid
+        m.where = ""
         try
           out = handle(q)
         catch err
-          out = {ok: false, err: toStr(err.message)}
+          out = {ok: false, err: toStr(err.message) + " (" + toStr(m.where) + ")"}
         end try
         if out = invalid then out = {ok: false}
         out.tag = toStr(q.tag)
@@ -40,6 +41,7 @@ function handle(q as object) as object
   if op = "load" then return ensure(isTrue(q.force))
   r = ensure(false)
   if not r.ok then return r
+  m.where = op
   if op = "list" then return {ok: true, ch: listAll()}
   if op = "slots" then return {ok: true, i: q.i, slots: slotList(Int(num(q.i)), 4)}
   if op = "tune" then return tune(Int(num(q.i)))
@@ -49,13 +51,15 @@ end function
 
 ' ---------- the library: from the cache file, or two big Jellyfin calls ----------
 function ensure(force as boolean) as object
-  a = acct()
-  if a.token = "" then return {ok: false, err: "Connect Jellyfin in Settings"}
+  m.where = "account"
+  a = jtAcct()
+  if a.token = "" or a.server = "" or a.uid = "" then return {ok: false, err: "Connect Jellyfin in Settings"}
   key = a.server + "|" + a.uid
   fresh = m.lib <> invalid and m.builtFor = key and nowSec() - m.lib.t < 43200
   if fresh and not force then return {ok: true, n: m.ch.count()}
   path = "cachefs:/jtv_" + enc(a.uid) + ".json"
   L = invalid
+  m.where = "cache"
   if not force then
     txt = ReadAsciiFile(path)
     if txt <> "" then
@@ -66,6 +70,7 @@ function ensure(force as boolean) as object
     end if
   end if
   if L = invalid then
+    m.where = "download"
     L = fetchLib(a)
     if L = invalid then return {ok: false, err: "Couldn't load your library"}
     L.key = key
@@ -73,8 +78,24 @@ function ensure(force as boolean) as object
   end if
   m.lib = L
   m.builtFor = key
+  m.where = "channels"
   m.ch = buildChannels(L)
+  m.where = "schedule"
   return {ok: true, n: m.ch.count()}
+end function
+
+' the account, read defensively (this runs on its own thread)
+function jtAcct() as object
+  g = m.global
+  if g <> invalid then
+    a = g.alt
+    if type(a) = "roAssociativeArray" then
+      if toStr(a.token) <> "" then return {server: toStr(a.server), token: toStr(a.token), uid: toStr(a.uid)}
+    end if
+    c = g.cfg
+    if type(c) = "roAssociativeArray" then return {server: toStr(c.jfServer), token: toStr(c.jfToken), uid: toStr(c.jfUid)}
+  end if
+  return {server: "", token: "", uid: ""}
 end function
 
 function fetchLib(a as object) as dynamic
@@ -124,10 +145,14 @@ function httpJson(url as string, token as string, timeoutMs as integer) as dynam
   t.InitClientCertificates()
   t.EnableEncodings(true)
   t.AddHeader("Accept", "application/json")
-  h = jfHeaders(token)
-  for each k in h
-    t.AddHeader(k, h[k])
-  end for
+  dev = "roku"
+  if m.global <> invalid then
+    if m.global.devId <> invalid then dev = toStr(m.global.devId)
+  end if
+  au = "MediaBrowser Client=""TV Home"", Device=""Roku"", DeviceId=""" + dev + """, Version=""1.0.0"", Token=""" + token + """"
+  t.AddHeader("Authorization", au)
+  t.AddHeader("X-Emby-Authorization", au)
+  t.AddHeader("X-Emby-Token", token)
   if not t.AsyncGetToString() then return invalid
   msg = wait(timeoutMs, port)
   if type(msg) <> "roUrlEvent" then
@@ -142,7 +167,9 @@ end function
 
 ' ---------- Olly's channels, in his order ----------
 function rx(p as string) as object
-  return CreateObject("roRegex", p, "i")
+  r = CreateObject("roRegex", p, "i")
+  if r = invalid then r = CreateObject("roRegex", "a^", "")
+  return r
 end function
 
 function buildChannels(L as object) as object
@@ -171,8 +198,11 @@ function buildChannels(L as object) as object
   }
   m.R = R
   T = []
-  for each x in L.titles
-    if x.t = "M" or L.eps[x.i] <> invalid then T.push(x)
+  if type(L.eps) <> "roAssociativeArray" then L.eps = {}
+  for each x in toArr(L.titles)
+    if type(x) = "roAssociativeArray" then
+      if x.t = "M" or L.eps[toStr(x.i)] <> invalid then T.push(x)
+    end if
   end for
   defs = [["WWE", "wwe"], ["AEW", "aew"], ["All Other Wrestling", "owrest"], ["Simpsons", "simpsons"], ["Futurama", "futurama"], ["Reality TV", "reality"], ["Love Island TV", "loveisland"], ["Movies", "movies"], ["Star Wars", "starwars"], ["Documentaries", "docu"], ["Sitcoms", "sitcoms"]]
   cols = ["0xFF9F0AFF", "0x5E5CE6FF", "0x30D158FF", "0xFF375FFF", "0x64D2FFFF", "0xFFD60AFF", "0xBF5AF2FF", "0xFF453AFF", "0x1DB954FF", "0x0A84FFFF"]

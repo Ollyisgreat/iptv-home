@@ -12,9 +12,11 @@ sub init()
   vbg = CreateObject("roSGNode", "Rectangle")
   vbg.color = "0x000000FF"
   vbg.visible = false
+  m.global.addFields({cfg: c, devId: CreateObject("roDeviceInfo").GetChannelClientId(), theme: th, alt: {}, imgv: "", vid: v, live: live, playingId: "", guideCat: "", vbg: vbg, epgCache: {}})
+  ' start the Jelly TV worker only once the settings it reads are there
   jt = CreateObject("roSGNode", "JtvTask")
+  m.global.addFields({jtv: jt})
   jt.control = "RUN"
-  m.global.addFields({jtv: jt, cfg: c, devId: CreateObject("roDeviceInfo").GetChannelClientId(), theme: th, alt: {}, imgv: "", vid: v, live: live, playingId: "", guideCat: "", vbg: vbg, epgCache: {}})
   m.top.backgroundURI = ""
   m.stack = []
   m.curTab = "explore"
