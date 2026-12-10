@@ -72,7 +72,7 @@ function ensure(force as boolean) as object
   if L = invalid then
     m.where = "download"
     L = fetchLib(a)
-    if L = invalid then return {ok: false, err: "Couldn't load your library"}
+    if L = invalid then return {ok: false, err: "Jellyfin: " + toStr(m.netErr) + " (" + toStr(m.where) + ")"}
     L.key = key
     WriteAsciiFile(path, FormatJson(L))
   end if
@@ -99,36 +99,56 @@ function jtAcct() as object
 end function
 
 function fetchLib(a as object) as dynamic
-  b = a.server + "/Items?userId=" + a.uid + "&Recursive=true&EnableImages=false&EnableUserData=false&EnableTotalRecordCount=false&IsMissing=false"
-  t = httpJson(b + "&IncludeItemTypes=Movie,Series&Fields=Genres,Studios,RunTimeTicks,ProductionYear", a.token, 60000)
-  if t = invalid then return invalid
-  e = httpJson(b + "&IncludeItemTypes=Episode&Fields=RunTimeTicks&SortBy=ParentIndexNumber,IndexNumber", a.token, 120000)
-  if e = invalid then return invalid
-  titles = []
-  for each x in toArr(t.Items)
-    g = ""
-    for each s in toArr(x.Genres)
-      g = g + "|" + LCase(toStr(s))
-    end for
-    st = ""
-    for each s in toArr(x.Studios)
-      st = st + "|" + LCase(toStr(gv(s, "Name")))
-    end for
-    tt = "M"
-    if toStr(x.Type) = "Series" then tt = "S"
-    titles.push({i: toStr(x.Id), n: toStr(x.Name), t: tt, r: ticksSec(x.RunTimeTicks), y: Int(num(x.ProductionYear)), g: g, s: st})
+  m.netErr = ""
+  b = a.server + "/Items?userId=" + a.uid + "&Recursive=true&EnableImages=false&ImageTypeLimit=0&EnableUserData=false&EnableTotalRecordCount=false&IsMissing=false"
+  out = {titles: [], eps: {}}
+  if not pages(b + "&IncludeItemTypes=Movie,Series&Fields=Genres,Studios&SortBy=SortName", a.token, 1000, "t", out) then return invalid
+  if not pages(b + "&IncludeItemTypes=Episode&SortBy=SeriesSortName,ParentIndexNumber,IndexNumber", a.token, 1500, "e", out) then return invalid
+  return {v: 1, t: nowSec(), titles: out.titles, eps: out.eps}
+end function
+
+sub addTitle(x as object, out as object)
+  g = ""
+  for each s in toArr(x.Genres)
+    g = g + "|" + LCase(toStr(s))
   end for
-  eps = {}
-  for each x in toArr(e.Items)
-    sid = toStr(x.SeriesId)
-    sn = Int(num(x.ParentIndexNumber))
-    if sid <> "" and sn <> 0 and toStr(x.LocationType) <> "Virtual" then
-      if eps[sid] = invalid then eps[sid] = []
-      if sn < 1 then sn = 1
-      eps[sid].push({i: toStr(x.Id), s: sn, e: Int(num(x.IndexNumber)), n: toStr(x.Name), d: ticksSec(x.RunTimeTicks)})
-    end if
+  st = ""
+  for each s in toArr(x.Studios)
+    st = st + "|" + LCase(toStr(gv(s, "Name")))
   end for
-  return {v: 1, t: nowSec(), titles: titles, eps: eps}
+  tt = "M"
+  if toStr(x.Type) = "Series" then tt = "S"
+  out.titles.push({i: toStr(x.Id), n: toStr(x.Name), t: tt, r: ticksSec(x.RunTimeTicks), y: Int(num(x.ProductionYear)), g: g, s: st})
+end sub
+
+sub addEp(x as object, out as object)
+  sid = toStr(x.SeriesId)
+  sn = Int(num(x.ParentIndexNumber))
+  if sid <> "" and sn <> 0 and toStr(x.LocationType) <> "Virtual" then
+    if out.eps[sid] = invalid then out.eps[sid] = []
+    if sn < 1 then sn = 1
+    out.eps[sid].push({i: toStr(x.Id), s: sn, e: Int(num(x.IndexNumber)), n: toStr(x.Name), d: ticksSec(x.RunTimeTicks)})
+  end if
+end sub
+
+' fetch a big list a page at a time, so the Roku never holds one enormous reply
+function pages(url as string, token as string, size as integer, kind as string, out as object) as boolean
+  start = 0
+  while true
+    m.where = "download " + kind + " " + start.ToStr()
+    d = httpJson(url + "&StartIndex=" + start.ToStr() + "&Limit=" + size.ToStr(), token, 60000)
+    if d = invalid then return false
+    l = toArr(d.Items)
+    for each x in l
+      if type(x) = "roAssociativeArray" then
+        if kind = "t" then addTitle(x, out) else addEp(x, out)
+      end if
+    end for
+    if l.count() < size then return true
+    start = start + size
+    if start > 200000 then return true
+  end while
+  return true
 end function
 
 function toArr(v as dynamic) as object
@@ -144,6 +164,7 @@ function httpJson(url as string, token as string, timeoutMs as integer) as dynam
   t.SetCertificatesFile("common:/certs/ca-bundle.crt")
   t.InitClientCertificates()
   t.EnableEncodings(true)
+  t.RetainBodyOnError(true)
   t.AddHeader("Accept", "application/json")
   dev = "roku"
   if m.global <> invalid then
@@ -153,16 +174,29 @@ function httpJson(url as string, token as string, timeoutMs as integer) as dynam
   t.AddHeader("Authorization", au)
   t.AddHeader("X-Emby-Authorization", au)
   t.AddHeader("X-Emby-Token", token)
-  if not t.AsyncGetToString() then return invalid
+  if not t.AsyncGetToString() then
+    m.netErr = "couldn't start the request"
+    return invalid
+  end if
   msg = wait(timeoutMs, port)
   if type(msg) <> "roUrlEvent" then
     t.AsyncCancel()
+    m.netErr = "timed out"
     return invalid
   end if
-  if msg.GetResponseCode() < 200 or msg.GetResponseCode() >= 300 then return invalid
+  code = msg.GetResponseCode()
+  if code < 200 or code >= 300 then
+    m.netErr = "HTTP " + code.ToStr() + " " + toStr(msg.GetFailureReason())
+    return invalid
+  end if
   s = msg.GetString()
-  if s = invalid or s = "" then return invalid
-  return ParseJson(s)
+  if s = invalid or s = "" then
+    m.netErr = "empty reply"
+    return invalid
+  end if
+  d = ParseJson(s)
+  if d = invalid then m.netErr = "reply wasn't JSON"
+  return d
 end function
 
 ' ---------- Olly's channels, in his order ----------
