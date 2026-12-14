@@ -1197,6 +1197,8 @@ html.playing #gHole .pv{display:none}
 #vod.ui .vtop,#vod.ui .vbot{opacity:1}
 .vtop{top:0;padding:56px 90px 120px;display:flex;justify-content:space-between;background:linear-gradient(rgba(0,0,0,.8),rgba(0,0,0,0))}
 .vt{font-size:44px;font-weight:700;letter-spacing:-.5px}
+.vt.lg{line-height:0;margin-bottom:10px}
+.vt.lg img{display:block;max-width:560px;max-height:120px;width:auto;height:auto;object-fit:contain;object-position:left bottom;filter:drop-shadow(0 2px 10px rgba(0,0,0,.55))}
 .vs{font-size:25px;color:#c7c7cc;margin-top:6px}
 .vtop .vclock{text-align:right}
 .vtop .clk{display:block;font-size:40px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -1536,7 +1538,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV2</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV3</small></h2>
       <h3>App</h3>
       <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
       <div class="status" id="uStatus"></div>
@@ -3796,15 +3798,17 @@ function jtBuild(L){
   ch.forEach((c,i)=>{c.num=i+1;c.col=JT_COL[jtHash(c.name)%JT_COL.length]});
   return ch;
 }
-/* a channel's running order: every title spread evenly across one long loop, series in episode order */
+/* a channel's running order: every title spread evenly across one long loop, episodes shuffled */
 function jtPlan(c){
   if(c.pl)return c.pl;
   const L=JT.lib,by=new Map(L.titles.map(x=>[x.i,x])),seq=[];
   c.ids.forEach(id=>{
     const x=by.get(id);if(!x)return;const r=jtRng(jtHash(c.name+'|'+id));
     if(x.t==='M'){seq.push({p:r(),x,d:(x.r||6000)*1000});return}
-    const E=c.ef?(L.eps[id]||[]).filter(c.ef(x)):(L.eps[id]||[]);if(x.t!=='M'&&!E.length)return;const n=Math.min(E.length,400),s=Math.floor(r()*E.length),o=r();
-    for(let k=0;k<n;k++){const e=E[(s+k)%E.length];seq.push({p:(k+o)/n,x,e,d:(e[4]||x.r||1800)*1000})}
+    const E=c.ef?(L.eps[id]||[]).filter(c.ef(x)):(L.eps[id]||[]);if(x.t!=='M'&&!E.length)return;
+    /* episodes in a random order (fixed per channel, so the schedule stays the same for everyone) */
+    const ix=[...E.keys()];for(let k=ix.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[ix[k],ix[j]]=[ix[j],ix[k]]}
+    ix.slice(0,400).forEach(k=>{const e=E[k];seq.push({p:r(),x,e,d:(e[4]||x.r||1800)*1000})});
   });
   seq.sort((a,b)=>a.p-b.p);
   const cum=new Float64Array(seq.length+1);seq.forEach((q,i)=>cum[i+1]=cum[i]+q.d);
@@ -3872,6 +3876,15 @@ function closeJtv(){
   clearInterval(JT.tick);clearTimeout(JT.bgT);clearTimeout(JT.ovT);
   $('#jtv').classList.remove('open');
   const r=JT.ret;focusEl(r&&document.contains(r)&&visible(r)?r:$('#btnJtv'));
+}
+/* the player title: the show's or film's logo when Jellyfin has one, otherwise its name */
+function vTitleLogo(it,ep){
+  const T=$('#vTitle'),id=ep?(it.SeriesId||it.Id):it.Id,key=String(id);
+  T.textContent=ep?(it.SeriesName||it.Name):it.Name;T.classList.remove('lg');T._k=key;
+  if(!id)return;
+  const im=new Image();im.alt=T.textContent;
+  im.onload=()=>{if(T._k===key&&V.item===it&&im.naturalWidth){T.textContent='';T.appendChild(im);T.classList.add('lg')}};
+  im.src=imgUrl(id,'Logo',800);
 }
 function jtFocus(){const b=$(`#jtList [data-jc="${JT.sel}"]`)||$('#jtList .jc');if(b)focusEl(b)}
 function jtRender(){
@@ -4211,7 +4224,7 @@ async function playItem(it,{fromStart,startMs:at,chan}={}){
   hideNext();$('#vSkip').classList.remove('show');
   $('#vod').classList.add('open');vmode('full');P.rect(null);P.resize(S.resize||'fit');
   const ep=it.Type==='Episode';
-  $('#vTitle').textContent=ep?(it.SeriesName||it.Name):it.Name;
+  vTitleLogo(it,ep);
   $('#vSub').textContent=(chan?`${jtNum(chan.c.num)} ${chan.c.name} · `:'')+(ep?`S${it.ParentIndexNumber||1}, E${it.IndexNumber||'?'} · ${it.Name||''}`:[it.ProductionYear,ticks(it.RunTimeTicks)].filter(Boolean).join(' · '));
   renderVBtns();showUI(true);
   const startMs=at!=null?at:fromStart?0:resumeMs(it);V.lastPos=startMs;
@@ -4595,7 +4608,7 @@ function updClick(){
   if(UPD.st==='busy')return;
   updCheck(false);
 }
-const APP_VER='KryptonV2';   // the version name people see (Settings + updates)
+const APP_VER='KryptonV3';   // the version name people see (Settings + updates)
 window.__upd=o=>{
   if(o.st==='check'){
     const mine=o.mine||updMine();
