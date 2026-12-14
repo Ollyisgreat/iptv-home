@@ -145,7 +145,7 @@ end function
 
 ' the version name people see in Settings
 function APP_VER() as string
-  return "KryptonV1"
+  return "KryptonV3"
 end function
 
 function palDark() as object

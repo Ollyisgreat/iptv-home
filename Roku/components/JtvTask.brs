@@ -65,7 +65,7 @@ function ensure(force as boolean) as object
     if txt <> "" then
       c = ParseJson(txt)
       if c <> invalid then
-        if Int(num(c.v)) = 1 and toStr(c.key) = key and nowSec() - Int(num(c.t)) < 43200 then L = c
+        if Int(num(c.v)) = 2 and toStr(c.key) = key and nowSec() - Int(num(c.t)) < 43200 then L = c
       end if
     end if
   end if
@@ -103,8 +103,8 @@ function fetchLib(a as object) as dynamic
   b = a.server + "/Items?userId=" + a.uid + "&Recursive=true&EnableImages=false&ImageTypeLimit=0&EnableUserData=false&EnableTotalRecordCount=false&IsMissing=false"
   out = {titles: [], eps: {}}
   if not pages(b + "&IncludeItemTypes=Movie,Series&Fields=Genres,Studios&SortBy=SortName", a.token, 1000, "t", out) then return invalid
-  if not pages(b + "&IncludeItemTypes=Episode&SortBy=SeriesSortName,ParentIndexNumber,IndexNumber", a.token, 1500, "e", out) then return invalid
-  return {v: 1, t: nowSec(), titles: out.titles, eps: out.eps}
+  if not pages(b + "&IncludeItemTypes=Episode&Fields=PremiereDate,ProductionYear&SortBy=SeriesSortName,ParentIndexNumber,IndexNumber", a.token, 1500, "e", out) then return invalid
+  return {v: 2, t: nowSec(), titles: out.titles, eps: out.eps}
 end function
 
 sub addTitle(x as object, out as object)
@@ -121,13 +121,22 @@ sub addTitle(x as object, out as object)
   out.titles.push({i: toStr(x.Id), n: toStr(x.Name), t: tt, r: ticksSec(x.RunTimeTicks), y: Int(num(x.ProductionYear)), g: g, s: st})
 end sub
 
+function epYearOf(x as object) as integer
+  pd = toStr(x.PremiereDate)
+  if Len(pd) >= 4 then
+    y = Val(Left(pd, 4))
+    if y > 0 then return y
+  end if
+  return Int(num(x.ProductionYear))
+end function
+
 sub addEp(x as object, out as object)
   sid = toStr(x.SeriesId)
   sn = Int(num(x.ParentIndexNumber))
   if sid <> "" and sn <> 0 and toStr(x.LocationType) <> "Virtual" then
     if out.eps[sid] = invalid then out.eps[sid] = []
     if sn < 1 then sn = 1
-    out.eps[sid].push({i: toStr(x.Id), s: sn, e: Int(num(x.IndexNumber)), n: toStr(x.Name), d: ticksSec(x.RunTimeTicks)})
+    out.eps[sid].push({i: toStr(x.Id), s: sn, e: Int(num(x.IndexNumber)), n: toStr(x.Name), d: ticksSec(x.RunTimeTicks), y: epYearOf(x)})
   end if
 end sub
 
@@ -238,7 +247,7 @@ function buildChannels(L as object) as object
       if x.t = "M" or L.eps[toStr(x.i)] <> invalid then T.push(x)
     end if
   end for
-  defs = [["WWE", "wwe"], ["AEW", "aew"], ["All Other Wrestling", "owrest"], ["Simpsons", "simpsons"], ["Futurama", "futurama"], ["Reality TV", "reality"], ["Love Island TV", "loveisland"], ["Movies", "movies"], ["Star Wars", "starwars"], ["Documentaries", "docu"], ["Sitcoms", "sitcoms"]]
+  defs = [["WWE", "wwe"], ["Pre-2007 WWE", "oldwwe"], ["AEW", "aew"], ["All Other Wrestling", "owrest"], ["Simpsons", "simpsons"], ["Futurama", "futurama"], ["Reality TV", "reality"], ["Love Island TV", "loveisland"], ["Movies", "movies"], ["Star Wars", "starwars"], ["Documentaries", "docu"], ["Sitcoms", "sitcoms"]]
   cols = ["0xFF9F0AFF", "0x5E5CE6FF", "0x30D158FF", "0xFF375FFF", "0x64D2FFFF", "0xFFD60AFF", "0xBF5AF2FF", "0xFF453AFF", "0x1DB954FF", "0x0A84FFFF"]
   out = []
   for each d in defs
@@ -247,12 +256,12 @@ function buildChannels(L as object) as object
     for each x in T
       if rule(d[1], x) then
         ids.push(x.i)
-        if x.t = "S" then neps = neps + L.eps[x.i].count() else neps = neps + 1
+        if x.t = "S" then neps = neps + epsFor(d[1], x).count() else neps = neps + 1
       end if
     end for
     if ids.count() >= 2 or neps >= 3 then
       n = out.count() + 1
-      out.push({name: d[0], num: n, ids: ids, col: cols[hash(d[0]) mod cols.count()], pl: invalid})
+      out.push({name: d[0], k: d[1], num: n, ids: ids, col: cols[hash(d[0]) mod cols.count()], logo: logoFor(d[0]), pl: invalid})
     end if
   end for
   return out
@@ -281,6 +290,15 @@ end function
 function rule(k as string, x as object) as boolean
   R = m.R
   if k = "wwe" then return isWwe(x)
+  if k = "oldwwe" then
+    if not isWwe(x) then return false
+    if x.t = "M" then
+      y = x.y
+      if y <= 0 then y = yearIn(x.n)
+      return isOld(y)
+    end if
+    return epsFor("oldwwe", x).count() > 0
+  end if
   if k = "aew" then return R.aew.IsMatch(x.n)
   if k = "owrest" then return isWrest(x) and not isWwe(x) and not R.aew.IsMatch(x.n)
   if k = "simpsons" then return R.simpsons.IsMatch(x.n)
@@ -297,6 +315,57 @@ function rule(k as string, x as object) as boolean
     return R.gComedy.IsMatch(x.g) and isScripted(x) and not toon
   end if
   return false
+end function
+
+' ---------- the old days (Pre-2007 WWE) ----------
+function isOld(y as integer) as boolean
+  return y > 1900 and y < 2007
+end function
+
+function yearIn(t as string) as integer
+  r = CreateObject("roRegex", "\b(19[5-9][0-9]|20[0-2][0-9])\b", "")
+  mm = r.Match(t)
+  if mm.count() > 1 then return Val(mm[1])
+  return 0
+end function
+
+function epYear(e as object) as integer
+  y = Int(num(e.y))
+  if y > 0 then return y
+  y = yearIn(toStr(e.n))
+  if y > 0 then return y
+  sn = Int(num(e.s))
+  if sn > 1950 and sn < 2100 then return sn
+  return 0
+end function
+
+' the episodes a channel plays from a series (all of them, or only pre-2007 ones)
+function epsFor(k as string, x as object) as object
+  all = m.lib.eps[toStr(x.i)]
+  if all = invalid then return []
+  if k <> "oldwwe" then return all
+  dated = false
+  for each ep in all
+    if epYear(ep) > 0 then dated = true
+  end for
+  out = []
+  for each ep in all
+    if dated then
+      if isOld(epYear(ep)) then out.push(ep)
+    else if isOld(Int(num(x.y))) then
+      out.push(ep)
+    end if
+  end for
+  return out
+end function
+
+function logoFor(name as string) as string
+  k = LCase(name)
+  r = CreateObject("roRegex", "[^a-z0-9]+", "")
+  k = r.ReplaceAll(k, "")
+  known = {wwe: 1, pre2007wwe: 1, aew: 1, allotherwrestling: 1, simpsons: 1, futurama: 1, realitytv: 1, loveislandtv: 1, movies: 1, starwars: 1, documentaries: 1, sitcoms: 1}
+  if known[k] <> invalid then return "pkg:/images/jl_" + k + ".png"
+  return ""
 end function
 
 ' ---------- schedules ----------
@@ -344,20 +413,29 @@ function plan(c as object) as object
         if d <= 0 then d = 6000
         seq.push({p: rnum(), x: x, e: invalid, d: d})
       else
-        E = L.eps[id]
-        if E <> invalid then
-          ne = E.count()
+        E = epsFor(toStr(c.k), x)
+        ne = E.count()
+        if ne > 0 then
+          ' episodes in a random order (fixed per channel, so the schedule stays put)
+          ix = []
+          for k = 0 to ne - 1
+            ix.push(k)
+          end for
+          for k = ne - 1 to 1 step -1
+            j = Int(rnum() * (k + 1))
+            if j > k then j = k
+            tmp = ix[k]
+            ix[k] = ix[j]
+            ix[j] = tmp
+          end for
           n = ne
           if n > 400 then n = 400
-          st = Int(rnum() * ne) mod ne
-          if st < 0 then st = 0
-          o = rnum()
           for k = 0 to n - 1
-            ep = E[(st + k) mod ne]
+            ep = E[ix[k]]
             d = ep.d
             if d <= 0 then d = x.r
             if d <= 0 then d = 1800
-            seq.push({p: (k + o) / n, x: x, e: ep, d: d})
+            seq.push({p: rnum(), x: x, e: ep, d: d})
           end for
         end if
       end if
@@ -377,10 +455,10 @@ end function
 
 function at(c as object, t as integer) as object
   pl = plan(c)
-  T = pl.total
+  tot = pl.total
   x = Cdbl(t - m.EPOCH)
-  ps = x - Int(x / T) * T
-  if ps < 0 then ps = ps + T
+  ps = x - Int(x / tot) * tot
+  if ps < 0 then ps = ps + tot
   lo = 0
   hi = pl.seq.count() - 1
   while lo < hi
@@ -425,7 +503,7 @@ function listAll() as object
   out = []
   for each c in m.ch
     a = at(c, now)
-    out.push({name: c.name, num: c.num, col: c.col, now: info(entry(c, a.i), now - a.off)})
+    out.push({name: c.name, num: c.num, col: c.col, logo: c.logo, now: info(entry(c, a.i), now - a.off)})
   end for
   return out
 end function

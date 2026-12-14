@@ -95,7 +95,8 @@ sub init()
   lv.horizAlign = "center"
   kc = p.accent
   if m.glass then kc = "0xFFFFFFFF"
-  m.kick = lbl(m.pv, 104, 522, "", 20, "b", kc, 900)
+  m.kickG = grp(m.pv, 100, 515)
+  m.kick = lbl(m.pv, 150, 522, "", 20, "b", kc, 860)
   m.tTitle = lbl(m.pv, 0, 562, "", 70, "b", p.text, 1030)
   m.logo = pic(m.pv, 0, 556, 600, 100, "scaleToFit")
   m.logo.visible = false
@@ -245,10 +246,11 @@ sub buildRows()
     o.bg = rbox(g, 0, 0, m.lw - 10, 100, 22, p.pill)
     o.bg.visible = false
     o.num = lbl(g, 22, 36, pad2(m.ch[i].num), 22, "s", p.muted)
-    o.name = lbl(g, 82, 14, m.ch[i].name, 28, "s", p.text, m.lw - 120)
-    o.now = lbl(g, 82, 50, "", 20, "r", p.muted, m.lw - 120)
-    o.barBg = rect(g, 82, 82, 440, 4, p.bar)
-    o.bar = rect(g, 82, 82, 0, 4, p.accent)
+    chanLogo(g, m.ch[i], 76, 21, 58)
+    o.name = lbl(g, 152, 14, m.ch[i].name, 28, "s", p.text, m.lw - 190)
+    o.now = lbl(g, 152, 50, "", 20, "r", p.muted, m.lw - 190)
+    o.barBg = rect(g, 152, 82, 380, 4, p.bar)
+    o.bar = rect(g, 152, 82, 0, 4, p.accent)
     m.rows.push(o)
     fillRow(i)
   end for
@@ -256,12 +258,32 @@ sub buildRows()
   scrollTo(false)
 end sub
 
+' the channel's own little logo, or its initials on its colour
+sub chanLogo(parent as object, c as object, x as integer, y as integer, sz as integer)
+  if toStr(c.logo) <> "" then
+    lg = pic(parent, x, y, sz, sz, "scaleToFit")
+    lg.loadWidth = 128
+    lg.loadHeight = 128
+    lg.uri = c.logo
+    return
+  end if
+  r = 14
+  if sz < 50 then r = 9
+  rbox(parent, x, y, sz, sz, r, toStr(c.col))
+  ini = ""
+  for each w in toStr(c.name).Split(" ")
+    if w <> "" and Len(ini) < 2 then ini = ini + UCase(Left(w, 1))
+  end for
+  t = lbl(parent, x, y + Int(sz * 0.27), ini, Int(sz * 0.38), "b", "0xFFFFFFFF", sz)
+  t.horizAlign = "center"
+end sub
+
 sub fillRow(i as integer)
   o = m.rows[i]
   c = m.ch[i]
   if o = invalid or c = invalid then return
   o.now.text = toStr(c.now.line)
-  o.bar.width = Int(440 * frac(c.now))
+  o.bar.width = Int(380 * frac(c.now))
 end sub
 
 function frac(s as dynamic) as float
@@ -336,6 +358,11 @@ sub paintPreview()
   c = m.ch[m.sel]
   m.pv.visible = true
   m.kick.text = pad2(c.num) + " · " + UCase(c.name)
+  if m.kickFor <> c.name then
+    m.kickFor = c.name
+    m.kickG.removeChildrenIndex(m.kickG.getChildCount(), 0)
+    chanLogo(m.kickG, c, 0, 0, 38)
+  end if
   if m.cur = invalid or toStr(m.cur.id) <> toStr(s.id) then
     m.tTitle.text = toStr(s.title)
     m.tTitle.visible = true

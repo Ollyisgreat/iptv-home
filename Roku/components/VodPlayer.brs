@@ -11,6 +11,10 @@ sub init()
   gb.uri = "pkg:/images/grad_up.png"
   m.tTitle = lbl(m.ui, 90, 56, "", 44, "b", p.text, 1300)
   m.tSub = lbl(m.ui, 90, 116, "", 25, "r", "0xC7C7CCFF", 1300)
+  ' the show's / film's logo, shown instead of its name when Jellyfin has one
+  m.tLogo = pic(m.ui, 90, 26, 560, 84, "scaleToFit")
+  m.tLogo.visible = false
+  m.tLogo.observeField("loadStatus", "onTLogo")
   m.tClock = lbl(m.ui, 1330, 56, "", 40, "s", p.text, 500)
   m.tClock.horizAlign = "right"
   m.tEnds = lbl(m.ui, 1330, 108, "", 21, "r", "0xC7C7CCFF", 500)
@@ -107,6 +111,12 @@ sub start(it as object, startSec as integer)
     m.tTitle.text = toStr(it.Name)
     m.tSub.text = toStr(it.ProductionYear)
   end if
+  lid = toStr(it.Id)
+  if toStr(it.Type) = "Episode" and toStr(it.SeriesId) <> "" then lid = toStr(it.SeriesId)
+  m.tLogo.visible = false
+  m.tTitle.visible = true
+  lu = jfImg(lid, "Logo", 800)
+  if m.tLogo.uri = lu then onTLogo() else m.tLogo.uri = lu
   if m.chan <> invalid then m.tSub.text = pad2(m.chan.num) + " " + toStr(m.chan.name) + " · " + m.tSub.text
   buildBtns()
   a = acct()
@@ -115,6 +125,28 @@ sub start(it as object, startSec as integer)
   jf("segs", "/MediaSegments/" + toStr(it.Id) + "?includeSegmentTypes=Intro&includeSegmentTypes=Outro")
   if m.chan = invalid and toStr(it.Type) = "Episode" and toStr(it.SeriesId) <> "" then
     jf("nextep", "/Shows/" + toStr(it.SeriesId) + "/Episodes?UserId=" + a.uid + "&StartItemId=" + toStr(it.Id) + "&Limit=2&Fields=Overview")
+  end if
+end sub
+
+sub onTLogo()
+  st = m.tLogo.loadStatus
+  if st = "ready" then
+    bw = m.tLogo.bitmapWidth
+    bh = m.tLogo.bitmapHeight
+    if bw > 0 and bh > 0 then
+      sc = 560 / bw
+      if 84 / bh < sc then sc = 84 / bh
+      w = Int(bw * sc)
+      h = Int(bh * sc)
+      m.tLogo.width = w
+      m.tLogo.height = h
+      m.tLogo.translation = [90, 108 - h]
+      m.tLogo.visible = true
+      m.tTitle.visible = false
+    end if
+  else if st = "failed" then
+    m.tLogo.visible = false
+    m.tTitle.visible = true
   end if
 end sub
 
