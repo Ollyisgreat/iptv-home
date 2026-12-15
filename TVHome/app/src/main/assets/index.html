@@ -1170,6 +1170,25 @@ html.playing #gHole .pv{display:none}
 #detail.isSeries .dov{-webkit-line-clamp:3}
 .dbtns{display:flex;gap:18px;flex-wrap:wrap;margin-top:34px}
 .dbtns .btn.primary{padding:18px 40px}
+#art{background:var(--bg1);-webkit-backdrop-filter:none;backdrop-filter:none}
+.arthd{position:absolute;left:90px;right:90px;top:60px;display:flex;align-items:flex-end;justify-content:space-between;gap:30px}
+.artl{min-width:0}
+.artk{font-size:20px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;color:var(--accent)}
+.artt{font-size:52px;font-weight:700;letter-spacing:-.5px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arttabs{display:flex;gap:14px;flex:none}
+.artgrid{position:absolute;left:0;right:0;top:196px;bottom:0;overflow:hidden;padding:24px 90px 90px;display:flex;flex-wrap:wrap;gap:30px;align-content:flex-start}
+.ac{position:relative;flex:none;border-radius:18px;overflow:hidden;background:var(--glass);border:1.5px solid var(--glass-border);text-align:left;transition:transform .15s,box-shadow .15s}
+.ac .ai{display:block;width:100%;object-fit:cover;background:rgba(127,127,127,.14)}
+.ac.p{width:236px}.ac.p .ai{height:354px}
+.ac.w{width:400px}.ac.w .ai{height:225px}
+.ac.l .ai{object-fit:contain;padding:24px 30px;background:repeating-conic-gradient(rgba(127,127,127,.2) 0 25%,rgba(127,127,127,.06) 0 50%) 0 0/24px 24px}
+.ac .cap{padding:12px 16px 14px;font-size:18px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ac .cap b{display:block;color:var(--text);font-weight:650;font-size:21px;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis}
+.ac:focus{transform:scale(1.05);box-shadow:0 0 0 4px var(--ring),0 16px 34px rgba(0,0,0,.35)}
+.ac.cur{border:2.5px solid var(--accent)}
+.ac .tag{position:absolute;left:12px;top:12px;padding:5px 12px 4px;border-radius:8px;background:var(--accent);color:#fff;font-size:16px;font-weight:700;font-style:normal;letter-spacing:.5px}
+.artmsg{flex:1 1 100%;text-align:left;padding:30px 0}
+.artmsg .spin{display:inline-block;width:34px;height:34px;border-width:4px;border-color:rgba(127,127,127,.25);border-top-color:var(--accent);vertical-align:middle;margin-right:16px}
 .dseries{position:absolute;left:0;right:0;top:620px;bottom:0;display:none}
 #detail.isSeries .dseries{display:block}
 #detail.isSeries .dtitle{min-height:90px}
@@ -1538,7 +1557,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV3</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV4</small></h2>
       <h3>App</h3>
       <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
       <div class="status" id="uStatus"></div>
@@ -1656,6 +1675,12 @@ html.tablet.tbhome #tabhome{display:block}
       <div class="dseasons" id="dSeasons" data-scroll="x" data-pad="110"></div>
       <div class="deps" id="dEps" data-scroll="x" data-pad="110"></div>
     </div>
+  </div>
+
+  <!-- change a show's or film's artwork: every option Jellyfin can find online, OK to use it -->
+  <div class="layer" id="art">
+    <div class="arthd"><div class="artl"><div class="artk">Artwork</div><div class="artt" id="artT"></div></div><div class="arttabs" id="artTabs"></div></div>
+    <div class="artgrid" id="artGrid" data-scroll="y" data-pad="90"></div>
   </div>
 
   <!-- search Movies or Shows: on-screen keyboard, results narrow with every letter -->
@@ -4063,7 +4088,7 @@ function renderMovieBtns(it){
   const pos=resumeMs(it),ud=it.UserData||{},b=[];
   if(pos>0)b.push(dBtn('play','▶ Resume · '+fmtLeft(it,pos),'primary'),dBtn('restart','↺ From start'));
   else b.push(dBtn('play','▶ Play','primary'));
-  b.push(dBtn('played',ud.Played?'✓ Watched':'Mark watched'),dBtn('fav',ud.IsFavorite?'♥ Favourite':'♡ Favourite'));
+  b.push(dBtn('played',ud.Played?'✓ Watched':'Mark watched'),dBtn('fav',ud.IsFavorite?'♥ Favourite':'♡ Favourite'),dBtn('art','Artwork'));
   $('#dBtns').innerHTML=b.join('');
 }
 async function openSeries(seq,series,sid,ep,seasonId,focus){
@@ -4092,7 +4117,7 @@ function renderSeriesBtns(){
     if(pos>0)b.push(dBtn('play',`▶ Resume ${lbl}`,'primary'),dBtn('restart','↺ From start'));
     else b.push(dBtn('play',`▶ Play ${lbl}`,'primary'))}
   const ud=s.UserData||{};
-  b.push(dBtn('played',ud.Played?'✓ Watched':'Mark watched'),dBtn('fav',ud.IsFavorite?'♥ Favourite':'♡ Favourite'));
+  b.push(dBtn('played',ud.Played?'✓ Watched':'Mark watched'),dBtn('fav',ud.IsFavorite?'♥ Favourite':'♡ Favourite'),dBtn('art','Artwork'));
   $('#dBtns').innerHTML=b.join('');
 }
 async function loadSeason(id,seq){
@@ -4125,6 +4150,7 @@ $('#detail').addEventListener('click',async e=>{
   const a=el.dataset.act,target=D.series?D.target:D.item;
   if(a==='play'){playItem(target);return}
   if(a==='restart'){playItem(target,{fromStart:true});return}
+  if(a==='art'){openArt(D.series||D.item);return}
   if(a==='played'||a==='fav'){
     const it=D.item,ud=it.UserData||(it.UserData={}),on=a==='played'?!ud.Played:!ud.IsFavorite;
     try{await jfUserFlag(a==='played'?'PlayedItems':'FavoriteItems',it.Id,on);if(a==='played')ud.Played=on;else ud.IsFavorite=on;
@@ -4136,6 +4162,79 @@ $('#detail').addEventListener('click',async e=>{
   if(el.dataset.season){loadSeason(el.dataset.season).then(()=>focusEl($('#dEps .ep'))).catch(()=>{});return}
   if(el.dataset.ep!=null){playItem(D.eps[+el.dataset.ep]);return}
 });
+/* ---------- artwork editor ---------- */
+const ART={id:'',type:'Primary',seq:0,imgs:[],ret:null,busy:false,changed:false,rmAt:0};
+const ART_TYPES=[['Primary','Poster'],['Backdrop','Backdrop'],['Logo','Logo'],['Thumb','Thumbnail']];
+const artLabel=t=>(ART_TYPES.find(x=>x[0]===t)||[t,t])[1];
+const artCls=t=>t==='Primary'?'p':t==='Logo'?'w l':'w';
+/* TMDB hands back full-size originals; a 500px copy is plenty for choosing */
+const artSmall=u=>String(u||'').replace('/t/p/original/','/t/p/w500/');
+const artErr=e=>e&&e.message==='HTTP 403'?'Your Jellyfin user needs admin rights to change artwork':'';
+function openArt(it){
+  if(!it)return;
+  ART.id=it.Id;ART.changed=false;ART.ret=document.activeElement;
+  $('#artT').textContent=it.Name||'';$('#art').classList.add('open');
+  artTab('Primary');
+}
+function closeArt(){
+  ART.seq++;$('#art').classList.remove('open');
+  const r=ART.ret;focusEl(r&&document.contains(r)&&visible(r)?r:$('#dBtns .btn'));
+  if(ART.changed)refreshDetail();
+}
+function artCurrent(){
+  const t=ART.type;
+  return `<button class="ac ${artCls(t)} cur" data-f data-acur="1"><img class="ai" src="${imgUrl(ART.id,t,t==='Primary'?400:640)}" onerror="this.style.visibility='hidden';this.parentElement.querySelector('.cap span').textContent='None set yet'"><i class="tag">IN USE</i><div class="cap"><b>Current ${artLabel(t).toLowerCase()}</b><span>On your server</span></div></button>`;
+}
+async function artTab(type){
+  ART.type=type;const seq=++ART.seq,G=$('#artGrid');
+  $('#artTabs').innerHTML=ART_TYPES.map(([t,l])=>`<button class="btn sm${t===type?' sel':''}" data-f data-at="${t}">${l}</button>`).join('')+'<button class="btn sm danger" data-f data-arm="1">Remove</button>';
+  G.scrollTop=0;G.innerHTML=artCurrent()+'<div class="artmsg gempty"><i class="spin"></i>Finding artwork…</div>';
+  focusEl($(`#artTabs [data-at="${type}"]`));
+  let r;
+  try{r=await jf(`/Items/${ART.id}/RemoteImages?`+qs({type,limit:80,includeAllLanguages:true}),{timeout:30000})}
+  catch(e){if(seq===ART.seq){const m=G.querySelector('.artmsg');if(m)m.textContent=artErr(e)||'Couldn\'t get artwork from Jellyfin'}return}
+  if(seq!==ART.seq)return;
+  ART.imgs=((r&&r.Images)||[]).filter(x=>x&&x.Url);
+  const m=G.querySelector('.artmsg');
+  if(!ART.imgs.length){if(m)m.textContent=`No ${artLabel(type).toLowerCase()}s found online. Check this is matched to the right title in Jellyfin.`;return}
+  if(m)m.remove();
+  const cls=artCls(type);
+  G.insertAdjacentHTML('beforeend',ART.imgs.map((x,i)=>`<button class="ac ${cls}" data-f data-ai="${i}"><img class="ai" loading="lazy" src="${esc(artSmall(x.ThumbnailUrl||x.Url))}" onerror="__artFail(this)"><div class="cap"><b>${esc(x.ProviderName||'Online')}</b>${esc([x.Width&&x.Height?x.Width+'×'+x.Height:'',x.Language?String(x.Language).toUpperCase():'',x.CommunityRating?'★ '+(+x.CommunityRating).toFixed(1):''].filter(Boolean).join(' · ')||'\u00a0')}</div></button>`).join(''));
+}
+window.__artFail=img=>{const c=img.closest('.ac');if(!c)return;if(document.activeElement===c)focusEl(c.nextElementSibling||c.previousElementSibling);c.remove()};
+function artSaved(msg){
+  ART.changed=true;IMGV=Date.now()%1e9;store.set('imgv',IMGV);
+  const cur=$('#artGrid .ac.cur');if(cur)cur.outerHTML=artCurrent();
+  toast(msg);
+}
+async function artPick(i){
+  const x=ART.imgs[i];if(!x||ART.busy)return;
+  ART.busy=true;toast('Saving…');const id=ART.id,type=ART.type;
+  try{
+    await jf(`/Items/${id}/RemoteImages/Download?`+qs({type,imageUrl:x.Url}),{method:'POST',timeout:60000});
+    /* a new backdrop goes on the end of the list: move it to the front so it's the one you see */
+    if(type==='Backdrop'){try{const im=await jf(`/Items/${id}/Images`);const ix=(im||[]).filter(z=>z.ImageType==='Backdrop').map(z=>z.ImageIndex||0);const last=ix.length?Math.max(...ix):0;
+      if(last>0)await jf(`/Items/${id}/Images/Backdrop/${last}/Index?newIndex=0`,{method:'POST'})}catch(e){}}
+    if(id===ART.id&&type===ART.type&&$('#art').classList.contains('open')){artSaved(`${artLabel(type)} updated`);focusEl($('#artGrid .ac.cur'))}
+    else{ART.changed=true;IMGV=Date.now()%1e9;store.set('imgv',IMGV);toast(`${artLabel(type)} updated`)}
+  }catch(e){toast(artErr(e)||'Couldn\'t save that artwork')}
+  ART.busy=false;
+}
+async function artRemove(){
+  const type=ART.type;
+  if(Date.now()-ART.rmAt>4000){ART.rmAt=Date.now();toast(`Press OK again to remove the ${artLabel(type).toLowerCase()}`);return}
+  ART.rmAt=0;
+  try{await jf(`/Items/${ART.id}/Images/${type}${type==='Backdrop'?'/0':''}`,{method:'DELETE'});artSaved(`${artLabel(type)} removed`)}
+  catch(e){toast(artErr(e)||'Couldn\'t remove it')}
+}
+$('#art').addEventListener('click',e=>{
+  const el=e.target.closest('[data-f]');if(!el)return;e.stopPropagation();
+  if(el.dataset.at){if(el.dataset.at!==ART.type)artTab(el.dataset.at);return}
+  if(el.dataset.arm){artRemove();return}
+  if(el.dataset.acur){toast('This is the one in use now');return}
+  if(el.dataset.ai!=null)artPick(+el.dataset.ai);
+});
+KEYS.art=k=>{if(k==='back'){closeArt();return true}return false};
 KEYS.detail=k=>{
   if(k==='back'){closeDetail();return true}
   const el=document.activeElement;
@@ -4608,7 +4707,7 @@ function updClick(){
   if(UPD.st==='busy')return;
   updCheck(false);
 }
-const APP_VER='KryptonV3';   // the version name people see (Settings + updates)
+const APP_VER='KryptonV4';   // the version name people see (Settings + updates)
 window.__upd=o=>{
   if(o.st==='check'){
     const mine=o.mine||updMine();
