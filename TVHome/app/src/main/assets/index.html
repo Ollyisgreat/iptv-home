@@ -1182,6 +1182,8 @@ html.playing #gHole .pv{display:none}
 .ac.p{width:236px}.ac.p .ai{height:354px}
 .ac.w{width:400px}.ac.w .ai{height:225px}
 .ac.l .ai{object-fit:contain;padding:24px 30px;background:repeating-conic-gradient(rgba(127,127,127,.2) 0 25%,rgba(127,127,127,.06) 0 50%) 0 0/24px 24px}
+.ac .anp{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:20px;background:rgba(127,127,127,.14)}
+.ac.p .anp{height:354px}.ac.w .anp{height:225px}
 .ac .cap{padding:12px 16px 14px;font-size:18px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ac .cap b{display:block;color:var(--text);font-weight:650;font-size:21px;margin-bottom:2px;overflow:hidden;text-overflow:ellipsis}
 .ac:focus{transform:scale(1.05);box-shadow:0 0 0 4px var(--ring),0 16px 34px rgba(0,0,0,.35)}
@@ -1557,7 +1559,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV4</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV5</small></h2>
       <h3>App</h3>
       <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
       <div class="status" id="uStatus"></div>
@@ -2565,6 +2567,7 @@ $('#jsearch').addEventListener('click',e=>{
 KEYS.jsearch=(k)=>{
   if(k==='back'){closeLibSearch();return true}
   const el=document.activeElement;
+  if(k==='menu'&&el&&el.dataset.gi!=null&&JS.t!=='football'&&JS.t!=='wrestling'){const it=JS.items[+el.dataset.gi];if(it&&it.Id)itemMenu(it);return true}
   if((k==='playpause'||k==='play')&&el&&el.dataset.gi!=null&&JS.t!=='football'){const it=JS.items[+el.dataset.gi];if(JS.t==='wrestling')wrGo(it);else quickPlay(it);return true}
   return false;
 };
@@ -2856,6 +2859,8 @@ window.tvMenu=function(fromKey){
   else if(el&&el.dataset.lt&&el.dataset.lt[0]==='t')teamTileMenu(el);
   else if(el&&el.dataset.lt)liveTileMenu(el);
   else if(el&&el.dataset.fi!=null){const m=FBT.items[+el.dataset.fi];if(m)gameMenu(m,el)}
+  else if(!fromKey&&el&&el.dataset.card!=null&&cards[+el.dataset.card]&&!cards[+el.dataset.card].demo&&cards[+el.dataset.card].item&&S.mode==='player')itemMenu(cards[+el.dataset.card].item);
+  else if(!fromKey&&el&&el.closest('#lib')&&libItem(el)&&S.mode==='player')itemMenu(libItem(el));
   else if(fromKey){                   // the ≡ button (not a long OK press) opens Settings
     if(homeOn()){hideTypo();hideGlass();hideMid();hideBento();TY.ret=true}
     openSettings();
@@ -4088,7 +4093,7 @@ function renderMovieBtns(it){
   const pos=resumeMs(it),ud=it.UserData||{},b=[];
   if(pos>0)b.push(dBtn('play','▶ Resume · '+fmtLeft(it,pos),'primary'),dBtn('restart','↺ From start'));
   else b.push(dBtn('play','▶ Play','primary'));
-  b.push(dBtn('played',ud.Played?'✓ Watched':'Mark watched'),dBtn('fav',ud.IsFavorite?'♥ Favourite':'♡ Favourite'),dBtn('art','Artwork'));
+  b.push(dBtn('played',ud.Played?'✓ Watched':'Mark watched'),dBtn('fav',ud.IsFavorite?'♥ Favourite':'♡ Favourite'));
   $('#dBtns').innerHTML=b.join('');
 }
 async function openSeries(seq,series,sid,ep,seasonId,focus){
@@ -4117,7 +4122,7 @@ function renderSeriesBtns(){
     if(pos>0)b.push(dBtn('play',`▶ Resume ${lbl}`,'primary'),dBtn('restart','↺ From start'));
     else b.push(dBtn('play',`▶ Play ${lbl}`,'primary'))}
   const ud=s.UserData||{};
-  b.push(dBtn('played',ud.Played?'✓ Watched':'Mark watched'),dBtn('fav',ud.IsFavorite?'♥ Favourite':'♡ Favourite'),dBtn('art','Artwork'));
+  b.push(dBtn('played',ud.Played?'✓ Watched':'Mark watched'),dBtn('fav',ud.IsFavorite?'♥ Favourite':'♡ Favourite'));
   $('#dBtns').innerHTML=b.join('');
 }
 async function loadSeason(id,seq){
@@ -4150,7 +4155,6 @@ $('#detail').addEventListener('click',async e=>{
   const a=el.dataset.act,target=D.series?D.target:D.item;
   if(a==='play'){playItem(target);return}
   if(a==='restart'){playItem(target,{fromStart:true});return}
-  if(a==='art'){openArt(D.series||D.item);return}
   if(a==='played'||a==='fav'){
     const it=D.item,ud=it.UserData||(it.UserData={}),on=a==='played'?!ud.Played:!ud.IsFavorite;
     try{await jfUserFlag(a==='played'?'PlayedItems':'FavoriteItems',it.Id,on);if(a==='played')ud.Played=on;else ud.IsFavorite=on;
@@ -4163,23 +4167,34 @@ $('#detail').addEventListener('click',async e=>{
   if(el.dataset.ep!=null){playItem(D.eps[+el.dataset.ep]);return}
 });
 /* ---------- artwork editor ---------- */
-const ART={id:'',type:'Primary',seq:0,imgs:[],ret:null,busy:false,changed:false,rmAt:0};
+const ART={id:'',type:'Primary',types:[],seq:0,imgs:[],ret:null,busy:false,changed:false,rmAt:0,after:null};
 const ART_TYPES=[['Primary','Poster'],['Backdrop','Backdrop'],['Logo','Logo'],['Thumb','Thumbnail']];
-const artLabel=t=>(ART_TYPES.find(x=>x[0]===t)||[t,t])[1];
-const artCls=t=>t==='Primary'?'p':t==='Logo'?'w l':'w';
+const artTypesFor=it=>it.Type==='Episode'?[['Primary','Episode image']]:it.Type==='Season'?[['Primary','Season poster']]:ART_TYPES;
+const artLabel=t=>((ART.types.length?ART.types:ART_TYPES).find(x=>x[0]===t)||[t,t])[1];
+const artCls=t=>t==='Primary'&&!ART.wide?'p':t==='Logo'?'w l':'w';
 /* TMDB hands back full-size originals; a 500px copy is plenty for choosing */
 const artSmall=u=>String(u||'').replace('/t/p/original/','/t/p/w500/');
-const artErr=e=>e&&e.message==='HTTP 403'?'Your Jellyfin user needs admin rights to change artwork':'';
-function openArt(it){
-  if(!it)return;
-  ART.id=it.Id;ART.changed=false;ART.ret=document.activeElement;
-  $('#artT').textContent=it.Name||'';$('#art').classList.add('open');
+const artErr=e=>e&&e.message==='HTTP 403'?'Your Jellyfin user needs admin rights to change artwork':e&&e.message==='auth'?'Jellyfin says you\'re signed out — sign in again in Settings':e&&e.message?'Jellyfin error ('+e.message+')':'';
+function openArt(it,after){
+  if(!it||!it.Id)return;
+  if($('#pmenu').classList.contains('open'))closeMenu(true);
+  ART.id=it.Id;ART.changed=false;ART.after=after||null;ART.types=artTypesFor(it);ART.wide=it.Type==='Episode';
+  ART.ret=document.activeElement;
+  $('#artT').textContent=it.Type==='Episode'&&it.SeriesName?`${it.SeriesName} · ${it.Name||''}`:(it.Name||'');
+  $('#art').classList.add('open');
   artTab('Primary');
 }
 function closeArt(){
   ART.seq++;$('#art').classList.remove('open');
   const r=ART.ret;focusEl(r&&document.contains(r)&&visible(r)?r:$('#dBtns .btn'));
-  if(ART.changed)refreshDetail();
+  if(ART.changed){artBump();if($('#detail').classList.contains('open'))refreshDetail();if(ART.after)try{ART.after()}catch(e){}}
+}
+/* new artwork: point the pictures already on screen at the fresh copy */
+function artBump(){
+  const fix=u=>u.replace(/(\/Items\/[^"')]*quality=88)(&v=\d+)?/g,(m,a)=>a+'&v='+IMGV);
+  $$('img').forEach(i=>{if(i.src.includes('/Items/')&&i.src.includes('quality=88'))i.src=fix(i.src)});
+  $$('[style*="/Items/"]').forEach(e=>{e.style.backgroundImage=fix(e.style.backgroundImage)});
+  if(BT.on)btLoad(true);if(MD.on)mdLoad(true);
 }
 function artCurrent(){
   const t=ART.type;
@@ -4187,7 +4202,7 @@ function artCurrent(){
 }
 async function artTab(type){
   ART.type=type;const seq=++ART.seq,G=$('#artGrid');
-  $('#artTabs').innerHTML=ART_TYPES.map(([t,l])=>`<button class="btn sm${t===type?' sel':''}" data-f data-at="${t}">${l}</button>`).join('')+'<button class="btn sm danger" data-f data-arm="1">Remove</button>';
+  $('#artTabs').innerHTML=ART.types.map(([t,l])=>`<button class="btn sm${t===type?' sel':''}" data-f data-at="${t}">${l}</button>`).join('')+'<button class="btn sm danger" data-f data-arm="1">Remove</button>';
   G.scrollTop=0;G.innerHTML=artCurrent()+'<div class="artmsg gempty"><i class="spin"></i>Finding artwork…</div>';
   focusEl($(`#artTabs [data-at="${type}"]`));
   let r;
@@ -4199,9 +4214,11 @@ async function artTab(type){
   if(!ART.imgs.length){if(m)m.textContent=`No ${artLabel(type).toLowerCase()}s found online. Check this is matched to the right title in Jellyfin.`;return}
   if(m)m.remove();
   const cls=artCls(type);
-  G.insertAdjacentHTML('beforeend',ART.imgs.map((x,i)=>`<button class="ac ${cls}" data-f data-ai="${i}"><img class="ai" loading="lazy" src="${esc(artSmall(x.ThumbnailUrl||x.Url))}" onerror="__artFail(this)"><div class="cap"><b>${esc(x.ProviderName||'Online')}</b>${esc([x.Width&&x.Height?x.Width+'×'+x.Height:'',x.Language?String(x.Language).toUpperCase():'',x.CommunityRating?'★ '+(+x.CommunityRating).toFixed(1):''].filter(Boolean).join(' · ')||'\u00a0')}</div></button>`).join(''));
+  G.insertAdjacentHTML('beforeend',ART.imgs.map((x,i)=>`<button class="ac ${cls}" data-f data-ai="${i}"><img class="ai" src="${esc(artSmall(x.ThumbnailUrl||x.Url))}" data-alt="${esc(x.Url)}" onerror="__artFail(this)"><div class="cap"><b>${esc(x.ProviderName||'Online')}</b>${esc([x.Width&&x.Height?x.Width+'×'+x.Height:'',x.Language?String(x.Language).toUpperCase():'',x.CommunityRating?'★ '+(+x.CommunityRating).toFixed(1):''].filter(Boolean).join(' · ')||'\u00a0')}</div></button>`).join(''));
 }
-window.__artFail=img=>{const c=img.closest('.ac');if(!c)return;if(document.activeElement===c)focusEl(c.nextElementSibling||c.previousElementSibling);c.remove()};
+/* a preview that won't load: try the full-size picture, then show a placeholder (it can still be picked) */
+window.__artFail=img=>{const a=img.dataset.alt;if(a&&img.src!==a&&!img.dataset.tried){img.dataset.tried=1;img.src=a;return}
+  const c=img.closest('.ac');if(!c)return;img.remove();c.classList.add('np');c.insertAdjacentHTML('afterbegin','<div class="anp">No preview</div>')};
 function artSaved(msg){
   ART.changed=true;IMGV=Date.now()%1e9;store.set('imgv',IMGV);
   const cur=$('#artGrid .ac.cur');if(cur)cur.outerHTML=artCurrent();
@@ -4234,17 +4251,31 @@ $('#art').addEventListener('click',e=>{
   if(el.dataset.acur){toast('This is the one in use now');return}
   if(el.dataset.ai!=null)artPick(+el.dataset.ai);
 });
+/* hold OK on a film, show or episode */
+function itemMenu(it,o){
+  o=o||{};if(!it||!it.Id)return false;
+  const ep=it.Type==='Episode',ud=it.UserData||{},pos=resumeMs(it),done=o.after||(()=>{});
+  const title=ep?`${it.SeriesName?it.SeriesName+' · ':''}${it.IndexNumber!=null?it.IndexNumber+'. ':''}${it.Name||''}`:(it.Name||'');
+  const items=[];
+  if(it.Type!=='Season'){
+    items.push({label:pos>0?'▶ Resume · '+fmtLeft(it,pos):'▶ Play',fn:()=>ep||it.Type==='Movie'||it.Type==='Video'?playItem(it):quickPlay(it)});
+    if(pos>0)items.push({label:'↺ Play from start',fn:()=>playItem(it,{fromStart:true})});
+  }
+  if(!o.inDetail)items.push({label:ep?'Open show':'Open',fn:()=>openDetail(ep&&it.SeriesId?it.SeriesId:it.Id)});
+  items.push({label:ud.Played?'Mark as unwatched':'Mark as watched',fn:async()=>{try{await jfUserFlag('PlayedItems',it.Id,!ud.Played);ud.Played=!ud.Played;toast(ud.Played?'Marked as watched':'Marked as unwatched');done()}catch(e){toast('Couldn\'t update Jellyfin')}}});
+  items.push({label:ep?'🖼 Edit episode image':it.Type==='Series'?'🖼 Edit show artwork':'🖼 Edit artwork',fn:()=>openArt(it,done)});
+  if(ep&&it.SeriesId)items.push({label:'🖼 Edit show artwork',fn:()=>openArt({Id:it.SeriesId,Name:it.SeriesName,Type:'Series'},done)});
+  menu(title,items);return true;
+}
+/* the film / show behind whatever's focused on a home theme */
+const holdJf=x=>x&&x.kind==='jf'&&!x.demo&&x.item?itemMenu(x.item):false;
 KEYS.art=k=>{if(k==='back'){closeArt();return true}return false};
 KEYS.detail=k=>{
   if(k==='back'){closeDetail();return true}
   const el=document.activeElement;
-  if(k==='menu'&&el&&el.dataset.ep!=null){
-    const ep=D.eps[+el.dataset.ep];if(!ep)return true;const ud=ep.UserData||{},pos=resumeMs(ep);
-    menu(`${ep.IndexNumber!=null?ep.IndexNumber+'. ':''}${ep.Name}`,[
-      {label:pos>0?'▶ Resume · '+fmtLeft(ep,pos):'▶ Play',fn:()=>playItem(ep)},
-      ...(pos>0?[{label:'↺ Play from start',fn:()=>playItem(ep,{fromStart:true})}]:[]),
-      {label:ud.Played?'Mark as unwatched':'Mark as watched',fn:async()=>{try{await jfUserFlag('PlayedItems',ep.Id,!ud.Played);refreshDetail()}catch(e){toast('Couldn\'t update Jellyfin')}}},
-    ]);return true;
+  if(k==='menu'){
+    const ep=el&&el.dataset.ep!=null?D.eps[+el.dataset.ep]:null;
+    itemMenu(ep||D.series||D.item,{inDetail:true,after:refreshDetail});return true;
   }
   if(k==='playpause'||k==='play'){if(el&&el.dataset.ep!=null)playItem(D.eps[+el.dataset.ep]);else playItem(D.series?D.target:D.item);return true}
   return false;
@@ -4707,7 +4738,7 @@ function updClick(){
   if(UPD.st==='busy')return;
   updCheck(false);
 }
-const APP_VER='KryptonV4';   // the version name people see (Settings + updates)
+const APP_VER='KryptonV5';   // the version name people see (Settings + updates)
 window.__upd=o=>{
   if(o.st==='check'){
     const mine=o.mine||updMine();
@@ -6343,7 +6374,8 @@ function mdOpen(play){
   }
 }
 function midHold(){
-  const r=MD.rows[MD.row];if(!r||r.id!=='apps')return false;
+  const r=MD.rows[MD.row];if(!r)return false;
+  if(r.id!=='apps')return holdJf(r.id==='hero'?MD.slides[MD.slide]:r.items[MD.i[r.id]]);
   const x=r.items[MD.i.apps];if(!x)return false;
   if(x.kind==='app'){mdGo(()=>openEditor(x.di));return true}
   if(x.kind==='addapp'){mdGo(()=>openEditor(-1));return true}
@@ -6595,6 +6627,7 @@ function btOpen(play){
   }
 }
 function bentoHold(){
+  if(BT.f==='hero'||BT.f==='lib'||BT.f==='up')return holdJf(btHeroItem());
   if(BT.f!=='apps')return false;
   const x=BT.apps[BT.inner.apps];if(!x)return false;
   if(x.kind==='app'){btGo(()=>openEditor(x.di));return true}
