@@ -247,13 +247,17 @@ html:not([data-theme="light"]) .jtt img{filter:drop-shadow(0 4px 18px rgba(0,0,0
 /* the guide */
 .jtrul{position:absolute;left:420px;right:90px;top:540px;height:50px;z-index:1;font-size:21px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 .jtrul span{position:absolute;top:10px;white-space:nowrap}
-.jthint{position:absolute;left:90px;top:550px;z-index:1;font-size:18px;color:var(--muted)}
+.jthint{position:absolute;left:90px;top:552px;z-index:1;font-size:16px;color:var(--muted);white-space:nowrap}
 .jthint b{color:var(--text);font-weight:650}
 #jtList{position:absolute;left:62px;right:62px;top:592px;bottom:0;z-index:1;overflow:hidden;padding:4px 28px 40px;}
 .jr{display:flex;height:80px;margin-bottom:10px}
 .jch{width:320px;flex:none;margin-right:10px;display:flex;align-items:center;gap:16px;padding:0 18px;border-radius:16px;background:rgba(127,127,127,.08);transition:background .15s}
 .jch .jn{width:32px;flex:none;font-size:21px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
 .jch .jl{width:48px;height:48px;border-radius:12px}
+.jl.jli{display:inline-flex;align-items:center;justify-content:center;background:#fff;padding:4px}
+.jl.jli img{width:100%;height:100%;object-fit:contain}
+.jl.jli .ini{font-size:17px;font-weight:800;color:#222}
+.jtk .jl.jli{padding:3px}
 .jch .jm{font-size:23px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jr.on .jch .jm:before{content:"▶ ";color:var(--accent)}
 .jr.sel .jch{background:rgba(127,127,127,.2)}
@@ -1502,7 +1506,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV7</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV8</small></h2>
       <h3>App</h3>
       <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
       <div class="status" id="uStatus"></div>
@@ -1601,7 +1605,7 @@ html.tablet.tbhome #tabhome{display:block}
     <div class="jttop"><span class="jth">Jelly TV</span><span class="jts" id="jtSub">Channels from your library</span></div>
     <span class="clk jtclk"></span>
     <div id="jtNow"></div>
-    <div class="jthint"><b>OK</b> Watch · <b>Hold OK</b> More</div>
+    <div class="jthint"><b>OK</b> Watch · <b>Hold OK</b> More · <b>≡</b> Options</div>
     <div class="jtrul" id="jtRul"></div>
     <div id="jtList"></div>
     <div id="jtNowLine" hidden></div>
@@ -2796,6 +2800,7 @@ window.tvMenu=function(fromKey){
   if(!fromKey&&MD.on&&topLayer().id==='stage'&&midHold())return;
   if(!fromKey&&BT.on&&topLayer().id==='stage'&&bentoHold())return;
   {const a=document.activeElement;if(topLayer().id==='jsearch'&&JS.t==='football'&&a&&a.dataset.gi!=null){const t=JS.items[+a.dataset.gi];if(t){toggleFavTeam(t);a.classList.toggle('isfav',isFavTeam(t.id))}return}}
+  if(fromKey&&topLayer().id==='jtv'){jtOptions();return}
   if(routeKey('menu'))return;
   const el=document.activeElement;
   if(topLayer().id!=='stage')return;
@@ -3103,6 +3108,7 @@ function setEpg(id,list,failed){
   if(G.open&&G.info&&G.info.id===id&&!G.progFocus)renderInfo(G.info);
   if(LP.osdCh&&LP.osdCh.id===id)fillOsd();
   if(TG.open)tvSoon();
+  if(JT.ip.length&&JT.ip.some(c=>c.id===id))jtEpgSoon();
 }
 function nowNext(id){
   const e=EPG.get(id);if(!e)return{};const t=Date.now();
@@ -3418,6 +3424,7 @@ function exitLive(toGuide){
   }
   P.stop();LP.ch=null;LP.catchup=null;vmode('');
   renderLiveStrip();
+  if(LP.from==='jtv'&&$('#jtv').classList.contains('open')){const r=LP.ret;if(r&&document.contains(r))focusEl(r);jtRender(true);return}
   const r=LP.ret;focusEl(r&&document.contains(r)&&visible(r)?r:lastLiveEl()||$('[data-card="0"]'));
 }
 function zap(d){
@@ -3683,7 +3690,7 @@ function liveTop(c){
    schedule like real TV, so you join part-way through with Now / Next,
    and watching never touches Continue watching.
    ===================================================================== */
-const JT={lib:null,ch:[],sel:0,ws:null,gk:'',fr:0,ft:0,pv:0,loading:null,ov:new Map(),bgK:'',bgT:0,ovT:0,tick:0,ret:null};
+const JT={lib:null,ch:[],ip:[],eT:0,sel:0,ws:null,gk:'',fr:0,ft:0,pv:0,loading:null,ov:new Map(),bgK:'',bgT:0,ovT:0,tick:0,ret:null};
 const JT_EPOCH=Date.UTC(2026,0,1),JT_TTL=12*36e5;
 const JT_COL=['#ff9f0a','#5e5ce6','#30d158','#ff375f','#64d2ff','#ffd60a','#bf5af2','#ff453a','#1db954','#0a84ff'];
 function jtHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
@@ -3871,9 +3878,53 @@ const jtWs0=()=>Math.floor(Date.now()/JT_HALF)*JT_HALF-JT_HALF;
 /* what a programme is called in its box: the episode when the channel is all one show */
 const jtLabel=(c,q)=>q.e&&c.ids.length===1?(q.e[3]||`S${q.e[1]} E${q.e[2]}`):q.x.n;
 const jtSmall=(c,q,s)=>jhm(s)+(q.e&&c.ids.length!==1?` · S${q.e[1]} E${q.e[2]}`:'');
+/* ---- 24/7 channels from IPTV, tacked on under the Jelly TV channels (≡ turns them on/off) ---- */
+const JT247_RE=/\b24\s*[\/\-x]?\s*7\b|\b247\b/i;
+const jtIpWant=()=>!!store.get('jt247',false)&&ipOn();
+function jtIpList(){
+  if(!jtIpWant()||!LIVE.ready)return [];
+  const cats=new Set(LIVE.cats.filter(c=>JT247_RE.test(c.n)).map(c=>c.id));
+  return LIVE.all.filter(c=>cats.has(c.cat)||JT247_RE.test(c.n)).slice(0,400);
+}
+const jtIpName=c=>(c.n.replace(/^[A-Z]{2,4}\s*[:|\-]\s*/,'').replace(JT247_RE,'').replace(/^[\s:|\-•]+|[\s:|\-•]+$/g,'').replace(/\s{2,}/g,' '))||c.n;
+const jtRows=()=>JT.ch.length+JT.ip.length;
+const jtIpAt=r=>r>=JT.ch.length?JT.ip[r-JT.ch.length]:null;
+function jtIpRow(c,r){
+  const ws=JT.ws,we=ws+JT_SPAN,now=Date.now(),e=EPG.get(c.id),L=e?e.list.filter(p=>p.e>ws&&p.s<we):[];
+  let h='';
+  if(L.length)L.forEach(p=>{const l=Math.max(0,jtPx(p.s)),w=Math.min(JT_W,jtPx(p.e))-l-8;
+    if(w>6)h+=`<button class="jg ip${p.e<=now?' past':''}${w<90?' tiny':''}" data-f data-r="${r}" data-s="${p.s}" data-e="${p.e}" data-ip="${c.id}" style="left:${l.toFixed(1)}px;width:${w.toFixed(1)}px"><b>${esc(p.title)}</b><small>${esc(jhm(p.s))}</small></button>`});
+  else h=`<button class="jg ip" data-f data-r="${r}" data-s="${ws}" data-e="${we}" data-ip="${c.id}" style="left:0;width:${JT_W-8}px"><b>${esc(jtIpName(c))}</b><small>24/7 · on all the time</small></button>`;
+  return `<div class="jr${r===JT.fr?' sel':''}" data-row="${r}"><div class="jch"><span class="jn">${jtNum(r+1)}</span><span class="jl jli">${logoImg({...c,n:jtIpName(c)})}</span><span class="jm">${esc(jtIpName(c))}</span></div><div class="jtr">${h}</div></div>`;
+}
+/* EPG for the 24/7 rows trickles in: redraw once it settles */
+function jtEpgSoon(){clearTimeout(JT.eT);JT.eT=setTimeout(()=>{if($('#jtv').classList.contains('open')&&JT.ip.length&&!V.active){JT.gk='';jtRender()}},1500)}
+function jtIpRefresh(){
+  JT.ip=jtIpList();JT.gk='';
+  JT.ip.slice(0,60).forEach(c=>needEpg(c.id));
+}
+function jtOptions(){
+  const on=!!store.get('jt247',false);
+  menu('Jelly TV',[{label:`24/7 channels from IPTV · ${on?'On':'Off'}`,sub:!ipOn()?'Set up IPTV in Settings first':on?`${JT.ip.length} channel${JT.ip.length===1?'':'s'} in the guide`:'Add your IPTV 24/7 channels under the Jelly TV ones',fn:()=>jtToggle247()}]);
+}
+function jtToggle247(){
+  if(!ipOn()){toast('Set up IPTV in Settings first');return}
+  const on=!store.get('jt247',false);store.set('jt247',on);
+  if(!on){JT.ip=[];JT.gk='';if(JT.fr>=jtRows())JT.fr=Math.max(0,JT.ch.length-1);jtRender(true);toast('24/7 channels off');return}
+  toast('Finding your 24/7 channels…');
+  LIVE.load().then(()=>{
+    jtIpRefresh();jtRender(true);
+    toast(JT.ip.length?`24/7 channels on · ${JT.ip.length} added`:'No 24/7 channels found in your IPTV');
+  }).catch(e=>toast('Couldn\'t load your IPTV channels'));
+}
+function jtPlayIp(c){
+  if(!c)return;const list=JT.ip.length?JT.ip:[c];
+  LP.list=list;LP.ctx='24/7';LP.ret=document.activeElement;
+  startLive(c);openLiveFull('jtv');
+}
 function jtGrid(){
   const L=$('#jtList'),now=Date.now(),ws=JT.ws,we=ws+JT_SPAN,cur=V.active&&V.chan?V.chan.i:-1;
-  JT.gk=ws+'|'+JT.ch.length;
+  JT.gk=ws+'|'+jtRows();
   L.innerHTML=JT.ch.map((c,r)=>{
     const a=jtAt(c,ws);let s=ws-a.off,i=a.i,h='';
     for(let n=0;n<60&&s<we;n++){
@@ -3882,7 +3933,7 @@ function jtGrid(){
       s=e;i++;
     }
     return `<div class="jr${r===JT.fr?' sel':''}${r===cur?' on':''}" data-row="${r}"><div class="jch"><span class="jn">${jtNum(c.num)}</span>${jtLogo(c)}<span class="jm">${esc(c.name)}</span></div><div class="jtr">${h}</div></div>`;
-  }).join('');
+  }).join('')+JT.ip.map((c,k)=>jtIpRow(c,JT.ch.length+k)).join('');
   $('#jtRul').innerHTML=[0,1,2,3].map(k=>`<span style="left:${k*JT_W/4}px">${jhm(ws+k*JT_HALF)}</span>`).join('');
   jtNowLine();
 }
@@ -3901,12 +3952,12 @@ function jtEnsure(t){
 function jtRender(refocus){
   if(!JT.ch.length)return;
   const now=Date.now(),a=document.activeElement,inGrid=!!(a&&a.closest&&a.closest('#jtList'));
-  $('#jtSub').textContent=`· ${JT.ch.length} channel${JT.ch.length===1?'':'s'}`;
+  $('#jtSub').textContent=`· ${jtRows()} channel${jtRows()===1?'':'s'}`;
   if(JT.ws==null||now>=JT.ws+JT_SPAN-JT_HALF/2)JT.ws=jtWs0();
-  if(JT.gk!==JT.ws+'|'+JT.ch.length||!$('#jtList .jr'))jtGrid();
+  if(JT.gk!==JT.ws+'|'+jtRows()||!$('#jtList .jr'))jtGrid();
   else{
     const cur=V.active&&V.chan?V.chan.i:-1;
-    $$('#jtList .jg').forEach(g=>g.classList.toggle('past',+g.dataset.e<=now));
+    $$('#jtList .jg').forEach(g=>g.classList.toggle('past',+g.dataset.e<=now&&!(g.dataset.ip&&!EPG.get(+g.dataset.ip))));
     $$('#jtList .jr').forEach(r=>r.classList.toggle('on',+r.dataset.row===cur));
   }
   jtNowLine();
@@ -3916,10 +3967,12 @@ function jtRender(refocus){
 }
 /* opening Jelly TV: on the last channel you watched, at what's on now */
 function jtFocus(){
+  if(jtIpWant()){if(LIVE.ready)jtIpRefresh();else LIVE.load().then(()=>{if($('#jtv').classList.contains('open')){jtIpRefresh();jtRender()}}).catch(()=>{})}else JT.ip=[];
   JT.fr=clamp(JT.sel,0,Math.max(0,JT.ch.length-1));JT.ft=Date.now();JT.ws=jtWs0();JT.gk='';
   $('#jtList').scrollTop=0;jtRender(true);
 }
 function jtPreview(el){
+  if(el.dataset.ip){jtIpPreview(el);return}
   const r=+el.dataset.r,s=+el.dataset.s,e=+el.dataset.e,i=+el.dataset.i,c=JT.ch[r];if(!c)return;
   JT.pv=r;JT.fr=r;
   const now=Date.now(),q=jtEntry(c,i),live=s<=now&&now<e,N=$('#jtNow');
@@ -3939,10 +3992,33 @@ function jtPreview(el){
     jtBack(q);
   }
   N.querySelector('.jtk').innerHTML=`${live?'<span class="lv">Live</span>':`<span class="jlt">${e<=now?'Earlier':'Later'}</span>`}${jtLogo(c)}${jtNum(c.num)} · ${esc(c.name)}`;
+  N.querySelector('.jtp').style.display='';
   N.querySelector('.jtp .t').textContent=`${jhm(s)} – ${jhm(e)}`;
   const bar=N.querySelector('.jtp i');bar.classList.toggle('no',!live);
   N.querySelector('.jtp b').style.width=clamp((now-s)/(e-s)*100,0,100)+'%';
   N.querySelector('.jtp .l').textContent=live?fmtMins(e-now)+' left':e<=now?'Finished':fmtMins(e-s);
+}
+function jtIpPreview(el){
+  const r=+el.dataset.r,c=jtIpAt(r);if(!c)return;JT.pv=r;JT.fr=r;
+  $$('#jtList .jr').forEach(x=>x.classList.toggle('sel',+x.dataset.row===r));
+  const N=$('#jtNow'),key='ip|'+c.id+'|'+el.dataset.s,nn=nowNext(c.id),now=Date.now();
+  const s=+el.dataset.s,e=+el.dataset.e,epg=!!EPG.get(c.id)&&EPG.get(c.id).list.length,p=epg?(EPG.get(c.id).list.find(x=>x.s===s)||nn.now):null;
+  if(N._k!==key){
+    N._k=key;
+    N.innerHTML=`<div class="jtk"></div><div class="jtt"></div><div class="jte"></div><div class="jto"></div>
+      <div class="jtp"><span class="t"></span><i><b></b></i><span class="l"></span></div><div class="jtnx"></div>`;
+    N.querySelector('.jtt').textContent=jtIpName(c);
+    N.querySelector('.jte').textContent=p?p.title:'Live · on all the time';
+    N.querySelector('.jto').textContent=p&&p.desc||'';
+    const nx=p&&EPG.get(c.id).list.find(x=>x.s>=p.e);
+    N.querySelector('.jtnx').innerHTML=nx?`<b>Up next</b>${jhm(nx.s)} · ${esc(nx.title)}`:'';
+    JT.bgK='';clearTimeout(JT.bgT);$$('#jtBg img').forEach(i=>i.classList.remove('on'));
+  }
+  const live=!p||(p.s<=now&&now<p.e);
+  N.querySelector('.jtk').innerHTML=`${live?'<span class="lv">Live</span>':`<span class="jlt">${p.e<=now?'Earlier':'Later'}</span>`}<span class="jl jli">${logoImg({...c,n:jtIpName(c)})}</span>${jtNum(r+1)} · 24/7`;
+  N.querySelector('.jtp').style.display=p?'':'none';
+  if(p){N.querySelector('.jtp .t').textContent=`${jhm(p.s)} – ${jhm(p.e)}`;N.querySelector('.jtp i').classList.toggle('no',!live);
+    N.querySelector('.jtp b').style.width=clamp((now-p.s)/(p.e-p.s)*100,0,100)+'%';N.querySelector('.jtp .l').textContent=live?fmtMins(p.e-now)+' left':fmtMins(p.e-p.s)}
 }
 function jtOverview(q,key){
   const id=q.e?q.e[0]:q.x.i,put=t=>{const N=$('#jtNow');if(N._k===key)N.querySelector('.jto').textContent=t||''};
@@ -3987,6 +4063,7 @@ function jtChanMenu(){
 }
 /* OK on a programme that isn't on now (or hold OK on any): what to do with it */
 function jtProgMenu(el){
+  if(el.dataset.ip){const c=jtIpAt(+el.dataset.r);if(c)menu(jtIpName(c),[{label:'▶ Watch live',fn:()=>jtPlayIp(c)},{label:isFav(c.id)?'Remove from favourites':'★ Add to favourites',fn:()=>toggleFav(c)},{label:'Turn off 24/7 channels',fn:()=>jtToggle247()}]);return}
   const r=+el.dataset.r,s=+el.dataset.s,e=+el.dataset.e,c=JT.ch[r];if(!c)return;
   const q=jtEntry(c,+el.dataset.i),now=Date.now(),live=s<=now&&now<e;
   const items=[];
@@ -4000,7 +4077,7 @@ NAV.jtv=(dir,cur)=>{
   if(!cur||cur.dataset.r==null)return undefined;
   const r=+cur.dataset.r,s=+cur.dataset.s,e=+cur.dataset.e;
   if(dir==='up'||dir==='down'){
-    const r2=r+(dir==='up'?-1:1);if(r2<0||r2>=JT.ch.length)return null;
+    const r2=r+(dir==='up'?-1:1);if(r2<0||r2>=jtRows())return null;
     return jtBlock(r2,clamp(JT.ft,JT.ws,JT.ws+JT_SPAN-1));
   }
   if(dir==='right'){
@@ -4017,14 +4094,15 @@ NAV.jtv=(dir,cur)=>{
 $('#jtList').addEventListener('focusin',e=>{const b=e.target.closest('.jg');if(!b)return;$('#jtList').scrollTop=Math.max(0,+b.dataset.r-2)*90;jtPreview(b)});
 $('#jtList').addEventListener('click',e=>{
   const b=e.target.closest('.jg');if(!b)return;
+  if(b.dataset.ip){jtPlayIp(jtIpAt(+b.dataset.r));return}
   const now=Date.now();if(+b.dataset.s<=now&&now<+b.dataset.e)jtTune(+b.dataset.r);else jtProgMenu(b);
 });
 KEYS.jtv=k=>{
   if(k==='back'){closeJtv();return true}
   const a=document.activeElement,on=a&&a.dataset&&a.dataset.r!=null;
   if(k==='menu'){if(on)jtProgMenu(a);return true}
-  if(k==='play'||k==='playpause'){if(on)jtTune(+a.dataset.r);return true}
-  if(k==='chup'||k==='chdown'){if(!on)return true;const r=clamp(+a.dataset.r+(k==='chup'?-5:5),0,JT.ch.length-1);focusEl(jtBlock(r,clamp(JT.ft,JT.ws,JT.ws+JT_SPAN-1)));return true}
+  if(k==='play'||k==='playpause'){if(on){if(a.dataset.ip)jtPlayIp(jtIpAt(+a.dataset.r));else jtTune(+a.dataset.r)}return true}
+  if(k==='chup'||k==='chdown'){if(!on)return true;const r=clamp(+a.dataset.r+(k==='chup'?-5:5),0,jtRows()-1);focusEl(jtBlock(r,clamp(JT.ft,JT.ws,JT.ws+JT_SPAN-1)));return true}
   return false;
 };
 
@@ -4749,7 +4827,7 @@ function updClick(){
   if(UPD.st==='busy')return;
   updCheck(false);
 }
-const APP_VER='KryptonV7';   // the version name people see (Settings + updates)
+const APP_VER='KryptonV8';   // the version name people see (Settings + updates)
 window.__upd=o=>{
   if(o.st==='check'){
     const mine=o.mine||updMine();
