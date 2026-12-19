@@ -1522,7 +1522,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV10</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV11</small></h2>
       <h3>App</h3>
       <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
       <div class="status" id="uStatus"></div>
@@ -4866,7 +4866,7 @@ function updClick(){
   if(UPD.st==='busy')return;
   updCheck(false);
 }
-const APP_VER='KryptonV10';   // the version name people see (Settings + updates)
+const APP_VER='KryptonV11';   // the version name people see (Settings + updates)
 window.__upd=o=>{
   if(o.st==='check'){
     const mine=o.mine||updMine();
@@ -5333,10 +5333,12 @@ function fmRedraw(){
   const ri=top.items.findIndex(x=>/^↻ Refresh/.test(x.label||''));
   focusEl($(`#pmList [data-mi="${refocusRefresh&&ri>=0?ri:i}"]`)||$('#pmList .mi'));
 }
-const fmStale=()=>!FM.t||!!FM.err||Date.now()-FM.t>2*60e3;
+/* matches and their streams update by themselves once an hour ("↻ Refresh matches" does it any time) */
+const FM_AUTO=60*60e3;
+const fmStale=()=>!FM.t||Date.now()-FM.t>FM_AUTO;
 function fmEnsure(){
   if(!ipOn())return;
-  const go=async()=>{if(fmStale())await fmLoad();if(Date.now()-FM.scanT>20*60e3)fmScan()};
+  const go=async()=>{if(fmStale())await fmLoad();if(Date.now()-FM.scanT>FM_AUTO)fmScan()};
   if(!LIVE.ready)LIVE.load().then(go).catch(()=>{});else go();
 }
 /* the same list as a menu while watching: game -> its streams -> switch channel */
@@ -5350,7 +5352,7 @@ function fmMenu(){
     setTimeout(()=>clearInterval(wait),20000);
     return {title:'Football today',items:[{label:'Loading today\'s games…',fn:()=>{}},fmRefreshItem()]};
   }
-  if(Date.now()-FM.scanT>20*60e3)fmScan();
+  if(Date.now()-FM.scanT>FM_AUTO)fmScan();
   if(!FM.matches.length)return {title:'Football today',items:[{label:FM.err?'Couldn\'t load fixtures':'No more games today',
     sub:FM.err||(FM.next?`Next: ${FM.next.m.h.n} v ${FM.next.m.a.n} · ${dayHm(FM.next.m.date)}`:''),fn:()=>{}},fmRefreshItem()]};
   return {title:'Football today',items:FM.matches.map(x=>{
