@@ -73,7 +73,7 @@ class MainActivity : Activity() {
         web.webViewClient = WebViewClient()
         web.webChromeClient = WebChromeClient()
         updater = Updater(this) { js(it) }
-        web.addJavascriptInterface(Bridge(this, updater), "Launcher")
+        web.addJavascriptInterface(Bridge(this, updater) { js(it) }, "Launcher")
         web.addJavascriptInterface(video, "NativePlayer")
         web.addJavascriptInterface(pip, "NativePip")
         root.addView(web, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -174,7 +174,7 @@ class MainActivity : Activity() {
 }
 
 /** Exposed to the home screen as window.Launcher */
-class Bridge(private val act: Activity, private val updater: Updater) {
+class Bridge(private val act: Activity, private val updater: Updater, private val js: (String) -> Unit) {
     private val pm get() = act.packageManager
 
     @JavascriptInterface
@@ -261,6 +261,30 @@ class Bridge(private val act: Activity, private val updater: Updater) {
     /** "tv" (Fire TV launcher) or "tablet" (touch build), so the page can lay itself out */
     @JavascriptInterface
     fun formFactor(): String = BuildConfig.FLAVOR
+
+    /** Fetch a web page from Android itself (for sites that turn away the WebView).
+     *  Answers later through window.__httpDone(id, status, body). */
+    @JavascriptInterface
+    fun httpGet(id: String, url: String) {
+        Thread {
+            var code: Int
+            var body: String
+            try {
+                val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 15000
+                c.readTimeout = 20000
+                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 TVHome")
+                c.setRequestProperty("Accept", "application/json,*/*")
+                code = c.responseCode
+                body = (if (code < 400) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+                c.disconnect()
+            } catch (e: Exception) {
+                code = -1
+                body = e.message ?: "error"
+            }
+            js("window.__httpDone&&window.__httpDone(${JSONObject.quote(id)},$code,${JSONObject.quote(body)})")
+        }.start()
+    }
 
     /** Back on the tablet's home screen: leave the app like any other */
     @JavascriptInterface
