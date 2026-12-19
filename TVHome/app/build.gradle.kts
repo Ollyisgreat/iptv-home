@@ -14,8 +14,8 @@ android {
         applicationId = "com.tvhome.launcher"
         minSdk = 22          // Fire OS 5 and newer
         targetSdk = 34
-        versionCode = 64
-        versionName = "KryptonV8"
+        versionCode = 65
+        versionName = "KryptonV9"
     }
 
     buildFeatures { buildConfig = true }

@@ -1158,6 +1158,22 @@ html.playing #gHole .pv{display:none}
 .ep:focus .et{transform:translateY(8px)}
 .ep.cur .et::before{content:"● ";color:var(--accent)}
 .dload{position:absolute;left:110px;top:140px;font-size:30px;color:var(--muted)}
+/* cast: under the buttons on a film, under the episodes on a show (the page slides up to it) */
+.dcast{position:absolute;left:0;right:0;top:724px;display:none;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+#detail.hasCast .dcast{display:block}
+#detail.isSeries .dcast{top:1110px}
+.dch{font-size:27px;font-weight:700;padding:0 110px}
+.dcr{display:flex;gap:28px;overflow-x:auto;overflow-y:hidden;padding:22px 110px 30px;scrollbar-width:none}
+.dcr::-webkit-scrollbar{display:none}
+.dpc{flex:none;width:180px;text-align:center;border:none;background:none;color:var(--text)}
+.dpc .dph{width:164px;height:164px;margin:0 auto;border-radius:50%;overflow:hidden;background:var(--card);display:grid;place-items:center;font-size:44px;font-weight:700;color:var(--muted);transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s}
+.dpc .dph img{width:100%;height:100%;object-fit:cover;display:block}
+.dpc b{display:block;font-size:21px;font-weight:650;margin-top:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpc small{display:block;font-size:18px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpc:focus .dph{transform:scale(1.08);box-shadow:var(--shadow),0 0 0 5px var(--ring)}
+#detail .dbody,#detail .dseries{transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s}
+#detail.down .dbody{opacity:0}
+#detail.down .dseries,#detail.down .dcast{transform:translateY(-480px)}
 #detail.ready .dload{display:none}
 
 /* ---------- Jellyfin player ---------- */
@@ -1506,7 +1522,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV8</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV9</small></h2>
       <h3>App</h3>
       <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
       <div class="status" id="uStatus"></div>
@@ -1625,6 +1641,7 @@ html.tablet.tbhome #tabhome{display:block}
       <div class="dseasons" id="dSeasons" data-scroll="x" data-pad="110"></div>
       <div class="deps" id="dEps" data-scroll="x" data-pad="110"></div>
     </div>
+    <div class="dcast"><div class="dch">Cast</div><div class="dcr" id="dCast" data-scroll="x" data-pad="110"></div></div>
   </div>
 
   <!-- change a show's or film's artwork: every option Jellyfin can find online, OK to use it -->
@@ -4110,7 +4127,7 @@ KEYS.jtv=k=>{
    Jellyfin title page (movies, series → seasons → episodes)
    ===================================================================== */
 const D={seq:0,item:null,series:null,seasons:[],season:null,eps:[],target:null,ret:null,ovHTML:'',sT:0};
-async function jfItem(id){const r=await jf('/Items?'+qs({userId:S.userId,ids:id,Fields:'Overview,Genres,Taglines,MediaStreams,ChildCount'}));return (r&&r.Items||[])[0]}
+async function jfItem(id){const r=await jf('/Items?'+qs({userId:S.userId,ids:id,Fields:'Overview,Genres,Taglines,MediaStreams,ChildCount,People'}));return (r&&r.Items||[])[0]}
 const localMap=()=>store.get('resume',{});
 function saveLocal(it,ms,dur){
   const m=localMap();
@@ -4136,8 +4153,8 @@ const dBtn=(act,label,cls)=>`<button class="btn${cls?' '+cls:''}" data-f data-ac
 async function openDetail(id,{focus,season}={}){
   const seq=++D.seq,L=$('#detail');
   if(!L.classList.contains('open')){D.ret=document.activeElement;L.classList.add('open')}
-  L.classList.remove('isSeries','ready');$('#dLoad').textContent='Loading…';
-  ['#dTitle','#dMeta','#dTag','#dOv','#dBtns','#dSeasons','#dEps'].forEach(s=>$(s).innerHTML='');
+  L.classList.remove('isSeries','ready','hasCast','down');$('#dLoad').textContent='Loading…';D.cast=[];
+  ['#dTitle','#dMeta','#dTag','#dOv','#dBtns','#dSeasons','#dEps','#dCast'].forEach(s=>$(s).innerHTML='');
   $('#dBg').style.backgroundImage='';$('#dTitle').className='dtitle';
   try{
     const it=await jfItem(id);if(seq!==D.seq)return;if(!it)throw new Error('missing');
@@ -4168,13 +4185,29 @@ function metaHTML(it){
   if(it.Type==='Movie'&&it.RunTimeTicks){const left=it.RunTimeTicks/1e4-resumeMs(it);m.push('Ends at '+hm(Date.now()+left))}
   return m.map(x=>x.indexOf('<span')===0?x:`<span>${x}</span>`).join('');
 }
+/* the actors, with their photos from Jellyfin */
+function detailCast(it){
+  const P=(it.People||[]).filter(p=>p.Type==='Actor'||p.Type==='GuestStar').slice(0,24);
+  D.cast=P;$('#detail').classList.toggle('hasCast',P.length>0);
+  $('#dCast').innerHTML=P.map((p,i)=>`<button class="dpc" data-f data-person="${i}"><span class="dph">${p.PrimaryImageTag?`<img src="${imgUrl(p.Id,'Primary',320)}" loading="lazy" onerror="this.remove()">`:''}<i style="font-style:normal">${esc(ini(p.Name))}</i></span><b>${esc(p.Name)}</b><small>${esc(p.Role||'')}</small></button>`).join('');
+}
+/* OK on an actor: everything they're in from your library */
+async function personMenu(p){
+  if(!p)return;toast('Finding '+p.Name+'…');
+  try{
+    const r=await jf('/Items?'+qs({userId:S.userId,PersonIds:p.Id,Recursive:true,IncludeItemTypes:'Movie,Series',SortBy:'ProductionYear,SortName',SortOrder:'Descending',Limit:60}));
+    const L=((r&&r.Items)||[]).filter(x=>!(D.item&&x.Id===D.item.Id));
+    if(!L.length){toast(`Nothing else with ${p.Name} in your library`);return}
+    menu(`${p.Name} · also in`,L.map(x=>({label:x.Name,sub:[x.ProductionYear,x.Type==='Series'?'Show':'Film'].filter(Boolean).join(' · '),fn:()=>openDetail(x.Id)})));
+  }catch(e){toast('Couldn\'t search Jellyfin')}
+}
 function showMovie(it,focus){
   D.item=it;D.series=null;D.target=null;
   detailHeader(it);
   $('#dMeta').innerHTML=metaHTML(it);
   $('#dTag').textContent=(it.Taglines||[])[0]||'';
   $('#dOv').textContent=it.Overview||'';
-  renderMovieBtns(it);
+  renderMovieBtns(it);detailCast(it);
   $('#detail').classList.add('ready');
   focusEl((focus&&$(`#dBtns [data-act="${focus}"]`))||$('#dBtns .btn'));
 }
@@ -4198,7 +4231,7 @@ async function openSeries(seq,series,sid,ep,seasonId,focus){
   $('#detail').classList.add('isSeries');
   const season=seasonId||(D.target&&D.target.SeasonId)||(D.seasons[0]&&D.seasons[0].Id);
   $('#dSeasons').innerHTML=D.seasons.map(x=>`<button class="btn sm${x.Id===season?' sel':''}" data-f data-season="${x.Id}">${esc(x.Name)}</button>`).join('');
-  renderSeriesBtns();
+  renderSeriesBtns();detailCast(s);
   if(season)await loadSeason(season,seq);
   if(seq!==D.seq)return;
   $('#detail').classList.add('ready');
@@ -4228,7 +4261,9 @@ async function loadSeason(id,seq){
   const cur=box.querySelector('.ep.cur');if(cur)box.scrollLeft=Math.max(0,cur.offsetLeft-110);
 }
 function detailFocus(el){
-  if(!el.closest('#detail')||!D.series)return;
+  if(!el.closest('#detail'))return;
+  $('#detail').classList.toggle('down',!!D.series&&!!el.closest('#dCast'));
+  if(!D.series)return;
   if(el.dataset.ep!=null){const e=D.eps[+el.dataset.ep];if(e){$('#dTag').textContent=`S${e.ParentIndexNumber||1}, E${e.IndexNumber||'?'} · ${e.Name||''}`;$('#dOv').textContent=e.Overview||''}}
   else if(el.closest('#dBtns')){$('#dTag').textContent='';$('#dOv').innerHTML=D.ovHTML}
   if(el.dataset.season&&el.dataset.season!==D.season){const id=el.dataset.season;clearTimeout(D.sT);D.sT=setTimeout(()=>{if(document.activeElement===el)loadSeason(id).catch(()=>{})},300)}
@@ -4253,6 +4288,7 @@ $('#detail').addEventListener('click',async e=>{
     return;
   }
   if(el.dataset.season){loadSeason(el.dataset.season).then(()=>focusEl($('#dEps .ep'))).catch(()=>{});return}
+  if(el.dataset.person!=null){personMenu(D.cast[+el.dataset.person]);return}
   if(el.dataset.ep!=null){playItem(D.eps[+el.dataset.ep]);return}
 });
 /* ---------- artwork editor ---------- */
@@ -4370,11 +4406,13 @@ KEYS.detail=k=>{
   return false;
 };
 NAV.detail=(dir,cur)=>{
-  if(dir==='down'&&cur.closest('#dBtns'))return $('#dSeasons .btn.sel')||undefined;
+  const pc=$('#detail').classList.contains('hasCast')?$('#dCast .dpc'):null;
+  if(cur.closest('#dCast')){if(dir==='up')return D.series?($('#dEps .ep.cur')||$('#dEps .ep')||$('#dSeasons .btn.sel')):$('#dBtns .btn');if(dir==='down')return null;return undefined}
+  if(dir==='down'&&cur.closest('#dBtns'))return $('#dSeasons .btn.sel')||pc||null;
   if(dir==='down'&&cur.closest('#dSeasons'))return $('#dEps .ep.cur')||$('#dEps .ep')||null;
   if(dir==='up'&&cur.closest('#dEps'))return $('#dSeasons .btn.sel')||$('#dBtns .btn');
   if(dir==='up'&&cur.closest('#dSeasons'))return $('#dBtns .btn');
-  if(dir==='down'&&cur.closest('#dEps'))return null;
+  if(dir==='down'&&cur.closest('#dEps'))return pc||null;
   return undefined;
 };
 /* ▶ on the remote over a home card: play straight away */
@@ -4827,7 +4865,7 @@ function updClick(){
   if(UPD.st==='busy')return;
   updCheck(false);
 }
-const APP_VER='KryptonV8';   // the version name people see (Settings + updates)
+const APP_VER='KryptonV9';   // the version name people see (Settings + updates)
 window.__upd=o=>{
   if(o.st==='check'){
     const mine=o.mine||updMine();
