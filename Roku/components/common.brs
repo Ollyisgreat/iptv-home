@@ -387,7 +387,7 @@ end sub
 sub mark(s as string)
   if m.global.theme <> "midnight" then return
   sec = CreateObject("roRegistrySection", "tvhome")
-  sec.Write("midBoot1", s)
+  sec.Write("midBoot2", s)
   sec.Flush()
 end sub
 

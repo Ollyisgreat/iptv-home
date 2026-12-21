@@ -39,6 +39,10 @@ sub setup()
   m.rows = []
   m.slides = []
   m.slideN = []
+  m.dotN = []
+  m.infoKey = ""
+  m.want = 0
+  m.res = {}
   m.slide = 0
   m.cur = 0
   m.has = false
@@ -65,6 +69,16 @@ function activate(p as dynamic) as dynamic
 end function
 
 function onReturn(p as dynamic) as dynamic
+  try
+    return onReturnNow(p)
+  catch e
+    m.global.bootErr = m.global.bootErr + " MidHome onReturn: " + errText(e)
+    m.msg.text = "Home error: " + errText(e)
+  end try
+  return false
+end function
+
+function onReturnNow(p as dynamic) as dynamic
   load()
   return invalid
 end function
@@ -75,6 +89,16 @@ function reset(p as dynamic) as dynamic
 end function
 
 function blur(p as dynamic) as dynamic
+  try
+    return blurNow(p)
+  catch e
+    m.global.bootErr = m.global.bootErr + " MidHome blur: " + errText(e)
+    m.msg.text = "Home error: " + errText(e)
+  end try
+  return false
+end function
+
+function blurNow(p as dynamic) as dynamic
   m.has = false
   for each r in m.rows
     r.row.callFunc("blurRow", {})
@@ -85,6 +109,16 @@ function blur(p as dynamic) as dynamic
 end function
 
 function takeFocus(p as dynamic) as dynamic
+  try
+    return takeFocusNow(p)
+  catch e
+    m.global.bootErr = m.global.bootErr + " MidHome takeFocus: " + errText(e)
+    m.msg.text = "Home error: " + errText(e)
+  end try
+  return false
+end function
+
+function takeFocusNow(p as dynamic) as dynamic
   if m.slides.count() = 0 then return false
   m.cur = 0
   m.top.setFocus(true)
@@ -625,6 +659,15 @@ end function
 
 ' ---------- painting ----------
 sub paint()
+  try
+    paintNow()
+  catch e
+    m.msg.text = "Home error: " + errText(e)
+    print "MidHome paint error: "; errText(e)
+  end try
+end sub
+
+sub paintNow()
   deep = m.cur > 0
   ' only the slides beside the one showing are drawn (big masked pictures are heavy on a Roku)
   n = m.slideN.count()

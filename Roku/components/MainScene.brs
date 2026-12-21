@@ -5,8 +5,8 @@ sub init()
   ' the Midnight look froze on an earlier launch: use the classic look and say where
   sec = CreateObject("roRegistrySection", "tvhome")
   m.froze = ""
-  if th = "midnight" and sec.Exists("midBoot1") then
-    m.froze = sec.Read("midBoot1")
+  if th = "midnight" and sec.Exists("midBoot2") then
+    m.froze = sec.Read("midBoot2")
     th = "dark"
   end if
   v = CreateObject("roSGNode", "Video")
@@ -81,7 +81,7 @@ end sub
 sub bootOk()
   if m.global.theme <> "midnight" then return
   sec = CreateObject("roRegistrySection", "tvhome")
-  sec.Delete("midBoot1")
+  sec.Delete("midBoot2")
   sec.Flush()
 end sub
 
@@ -768,8 +768,10 @@ sub paintMid()
       if t.l.visible <> (focusedHdr and m.hi = i) then need = true
     end if
   end for
-  if need then
+  if need and not isTrue(m.inLayout) then
+    m.inLayout = true
     layoutMid()
+    m.inLayout = false
     return
   end if
   for i = 0 to m.tabs.count() - 1
