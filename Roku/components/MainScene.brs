@@ -1,7 +1,7 @@
 sub init()
   c = loadCfg()
   th = toStr(c.theme)
-  if th <> "light" and th <> "midnight" and th <> "glass" then th = "dark"
+  if th <> "light" and th <> "dark" and th <> "glass" then th = "midnight"
   v = CreateObject("roSGNode", "Video")
   v.width = 1920
   v.height = 1080
@@ -51,7 +51,7 @@ function loadCfg() as object
   c = invalid
   if sec.Exists("cfg") then c = ParseJson(sec.Read("cfg"))
   if c = invalid then c = {}
-  d = {jfServer: DEF_JF().server, jfUser: DEF_JF().user, jfToken: "", jfUid: "", ipServer: "http://cf.2connectcdn.live", ipUser: "753d956d2244", ipPass: "8942b01377", ipFmt: "m3u8", favs: [], recents: [], theme: "dark"}
+  d = {jfServer: DEF_JF().server, jfUser: DEF_JF().user, jfToken: "", jfUid: "", ipServer: "http://cf.2connectcdn.live", ipUser: "753d956d2244", ipPass: "8942b01377", ipFmt: "m3u8", favs: [], recents: [], theme: "midnight"}
   for each k in d
     if c[k] = invalid then c[k] = d[k]
   end for
@@ -59,6 +59,13 @@ function loadCfg() as object
   if toStr(c.jfToken) = "" then
     c.jfServer = d.jfServer
     c.jfUser = d.jfUser
+  end if
+  ' the Roku now matches the Fire Stick, which uses the Midnight look
+  if not isTrue(c.midDefault) then
+    c.theme = "midnight"
+    c.midDefault = true
+    sec.Write("cfg", FormatJson(c))
+    sec.Flush()
   end if
   if toStr(c.ipServer) = "" or toStr(c.ipUser) = "" then
     c.ipServer = d.ipServer
@@ -78,6 +85,7 @@ sub build()
   m.top.insertChild(m.ui, 0)
   bgp = pic(m.ui, 0, 0, 1920, 1080, "scaleToFill")
   bgp.uri = p.stage
+  if isTrue(p.mid) then bgp.uri = "pkg:/images/stage_mid.png"
   m.amb = pic(m.ui, -80, -80, 2080, 1240, "scaleToFill")
   m.amb.loadWidth = 48
   m.amb.loadHeight = 27
@@ -85,7 +93,9 @@ sub build()
   m.pages = {}
   m.pageG = grp(m.ui)
   for each k in PAGE_IDS()
-    if k = "explore" then
+    if k = "explore" and isTrue(p.mid) then
+      pg = CreateObject("roSGNode", "MidHome")
+    else if k = "explore" then
       pg = CreateObject("roSGNode", "ExplorePage")
     else if k = "football" or k = "wrestling" then
       pg = CreateObject("roSGNode", pageComp(k))
@@ -94,6 +104,8 @@ sub build()
       pg.section = k
     end if
     pg.visible = false
+    ' the Midnight top bar is shorter, so the other pages sit higher
+    if isTrue(p.mid) and k <> "explore" then pg.translation = [-30, -104]
     m.pageG.appendChild(pg)
     m.pages[k] = pg
   end for
@@ -130,6 +142,10 @@ end function
 
 sub buildHeader()
   p = thm()
+  if isTrue(p.mid) then
+    buildMidHeader()
+    return
+  end if
   m.hdr = grp(m.ui)
   lbl(m.hdr, 110, 52, "For you", 78, "s", p.text)
   m.tabs = []
@@ -175,6 +191,10 @@ end sub
 
 sub layoutTabs()
   p = thm()
+  if isTrue(p.mid) then
+    layoutMid()
+    return
+  end if
   x = 90
   for each t in m.tabs
     vis = true
@@ -204,6 +224,10 @@ end sub
 
 sub paintHeader()
   p = thm()
+  if isTrue(p.mid) then
+    paintMid()
+    return
+  end if
   focusedHdr = m.hdrF.hasFocus()
   for i = 0 to m.tabs.count() - 1
     t = m.tabs[i]
@@ -237,6 +261,14 @@ end sub
 sub tick()
   if m.stats = invalid then return
   p = thm()
+  if isTrue(p.mid) then
+    m.mdClock.text = hm()
+    m.mdClock.translation = [1760 - textW(m.mdClock), 47]
+    u = acct().user
+    if u = "" then u = "·"
+    m.mdUser.text = UCase(Left(u, 1))
+    return
+  end if
   m.stats.removeChildrenIndex(m.stats.getChildCount(), 0)
   items = []
   if m.cnt <> invalid then
@@ -487,6 +519,11 @@ end sub
 function onKeyEvent(key as string, press as boolean) as boolean
   if not press then return false
   if m.stack.count() > 0 then return true
+  ' nothing has focus yet (just launched): the key goes to the top bar
+  if focusedNode().isSameNode(m.top) then
+    m.hdrF.setFocus(true)
+    paintHeader()
+  end if
   if not m.hdrF.hasFocus() then
     ' a page let this key through
     if key = "up" or key = "back" then
@@ -517,12 +554,16 @@ function onKeyEvent(key as string, press as boolean) as boolean
         if m.tabs[i].g.visible then exit while
         i = i + 1
       end while
-      if i < m.tabs.count() then focusHeader("tabs", i) else focusHeader("tools", 0)
+      if i < m.tabs.count() then
+        focusHeader("tabs", i)
+      else if m.tools.count() > 0 then
+        focusHeader("tools", 0)
+      end if
     else if m.hi < m.tools.count() - 1 then
       focusHeader("tools", m.hi + 1)
     end if
   else if key = "up" then
-    if m.hz = "tabs" then focusHeader("tools", m.tools.count() - 1)
+    if m.hz = "tabs" and m.tools.count() > 0 then focusHeader("tools", m.tools.count() - 1)
   else if key = "down" then
     if m.hz = "tools" then
       focusHeader("tabs", tabIndex(m.curTab))
@@ -534,12 +575,18 @@ function onKeyEvent(key as string, press as boolean) as boolean
       if m.tools[m.hi].id = "settings" then push({view: "SettingsView"}) else hardRefresh()
     else
       t = m.tabs[m.hi]
-      if t.id = "guide" then
+      if t.id = "settings" then
+        push({view: "SettingsView"})
+      else if t.id = "refresh" then
+        hardRefresh()
+      else if t.id = "guide" then
         push({view: "GuideView"})
       else if t.id = "jtv" then
         if jfOn() then push({view: "JellyTV"}) else toast({text: "Connect Jellyfin in Settings to get Jelly TV"})
       else if t.id = "search" then
-        push({view: "SearchView", mode: m.curTab})
+        md = m.curTab
+        if md <> "shows" then md = "movies"
+        push({view: "SearchView", mode: md})
       else
         if t.id <> m.curTab then showPage(t.id, false)
         downIntoPage()
@@ -573,4 +620,106 @@ end function
 sub downIntoPage()
   pg = m.pages[m.curTab]
   if pg.callFunc("takeFocus", {}) = true then paintHeader()
+end sub
+
+' ---------- Midnight top bar: brand · Home Movies Shows Jelly TV IPTV · search reload settings · clock · avatar ----------
+sub buildMidHeader()
+  m.hdr = grp(m.ui)
+  tb = pic(m.hdr, 0, 0, 1920, 128, "scaleToFill")
+  tb.uri = "pkg:/images/md_top.png"
+  br = pic(m.hdr, 80, 42, 38, 38, "scaleToFill")
+  br.uri = "pkg:/images/md_brand.png"
+  bl = lbl(m.hdr, 132, 42, "TV Home", 30, "b", "0xF4F6FFFF")
+  m.navX = 132 + textW(bl) + 40
+  m.tabs = []
+  m.tools = []
+  defs = [{id: "explore", t: "Home"}, {id: "movies", t: "Movies"}, {id: "shows", t: "Shows"}, {id: "jtv", t: "Jelly TV"}]
+  if ipOn() then defs.push({id: "guide", t: "IPTV"})
+  for each pid in PAGE_IDS()
+    if pid = "football" then defs.push({id: "football", t: "Football"})
+    if pid = "wrestling" then defs.push({id: "wrestling", t: "Wrestling"})
+  end for
+  defs.push({id: "search", t: "Search", icon: "search"})
+  defs.push({id: "refresh", t: "Reload", icon: "refresh"})
+  defs.push({id: "settings", t: "Settings", icon: "settings"})
+  for each d in defs
+    g = grp(m.hdr, 0, 34)
+    t = {id: d.id, g: g, outline: false}
+    t.bg = rbox(g, 0, 0, 10, 54, 27, "0x4F7CFFFF")
+    t.bg.visible = false
+    t.ul = rect(g, 20, 48, 10, 4, "0x4F7CFFFF")
+    t.ul.visible = false
+    if d.icon <> invalid then t.ic = icon(g, d.icon, 20, 15, 24, "0x8D96B8FF")
+    t.l = lbl(g, 20, 13, d.t, 24, "s", "0x8D96B8FF")
+    t.lx = 20
+    m.tabs.push(t)
+  end for
+  m.mdClock = lbl(m.hdr, 0, 13, "", 26, "s", "0xF4F6FFFF")
+  m.mdClock.translation = [1600, 47]
+  ug = grp(m.hdr, 1790, 36)
+  av = pic(ug, 0, 0, 50, 50, "scaleToFill")
+  av.uri = "pkg:/images/md_user.png"
+  m.mdUser = lbl(ug, 0, 0, "", 22, "b", "0xFFFFFFFF", 50, 50)
+  m.mdUser.horizAlign = "center"
+  m.mdUser.vertAlign = "center"
+  m.stats = m.hdr
+  layoutTabs()
+  tick()
+  m.mdClock.translation = [1760 - textW(m.mdClock), 47]
+end sub
+
+sub layoutMid()
+  focusedHdr = m.hdrF.hasFocus()
+  x = m.navX
+  for i = 0 to m.tabs.count() - 1
+    t = m.tabs[i]
+    f = focusedHdr and m.hi = i
+    if t.ic <> invalid then
+      ' icon buttons show their name only while you're on them
+      t.l.visible = f
+      t.l.translation = [56, 13]
+      w = 64
+      if f then w = 56 + textW(t.l) + 20
+    else
+      w = 20 + textW(t.l) + 20
+    end if
+    t.w = w
+    t.bg.width = w
+    t.ul.width = w - 40
+    t.g.translation = [x, 34]
+    t.g.scaleRotateCenter = [w / 2, 27]
+    t.g.visible = true
+    x = x + w + 4
+  end for
+  paintMid()
+end sub
+
+sub paintMid()
+  focusedHdr = m.hdrF.hasFocus()
+  ' icon buttons change width when focused
+  need = false
+  for i = 0 to m.tabs.count() - 1
+    t = m.tabs[i]
+    if t.ic <> invalid then
+      if t.l.visible <> (focusedHdr and m.hi = i) then need = true
+    end if
+  end for
+  if need then
+    layoutMid()
+    return
+  end if
+  for i = 0 to m.tabs.count() - 1
+    t = m.tabs[i]
+    f = focusedHdr and m.hi = i
+    t.bg.visible = f
+    t.ul.visible = (not f) and t.id = m.curTab
+    if f then
+      t.l.color = "0xFFFFFFFF"
+      tween(t.g, "scale", [1.06, 1.06], 0.15)
+    else
+      if t.id = m.curTab then t.l.color = "0xFFFFFFFF" else t.l.color = "0x8D96B8FF"
+      tween(t.g, "scale", [1.0, 1.0], 0.15)
+    end if
+    if t.ic <> invalid then t.ic.blendColor = t.l.color
+  end for
 end sub

@@ -46,6 +46,8 @@ function handle(q as object) as object
   if op = "slots" then return {ok: true, i: q.i, slots: slotList(Int(num(q.i)), 4)}
   if op = "tune" then return tune(Int(num(q.i)))
   if op = "next" then return advance(Int(num(q.i)), Int(num(q.idx)))
+  if op = "grid" then return grid(Int(num(q.ws)), Int(num(q.span)))
+  if op = "from" then return play(Int(num(q.i)), Int(num(q.idx)), 0)
   return {ok: false}
 end function
 
@@ -230,6 +232,7 @@ function buildChannels(L as object) as object
     simpsons: rx("simpsons"),
     futurama: rx("futurama"),
     loveisland: rx("love island"),
+    takeshi: rx("takeshi|most extreme elimination|\bmxc\b"),
     gWrest: rx("wrestling"),
     gReality: rx("reality"),
     gDocu: rx("documentary"),
@@ -247,7 +250,7 @@ function buildChannels(L as object) as object
       if x.t = "M" or L.eps[toStr(x.i)] <> invalid then T.push(x)
     end if
   end for
-  defs = [["WWE", "wwe"], ["Pre-2007 WWE", "oldwwe"], ["AEW", "aew"], ["All Other Wrestling", "owrest"], ["Simpsons", "simpsons"], ["Futurama", "futurama"], ["Reality TV", "reality"], ["Love Island TV", "loveisland"], ["Movies", "movies"], ["Star Wars", "starwars"], ["Documentaries", "docu"], ["Sitcoms", "sitcoms"]]
+  defs = [["WWE", "wwe"], ["Pre-2007 WWE", "oldwwe"], ["AEW", "aew"], ["All Other Wrestling", "owrest"], ["Simpsons", "simpsons"], ["Futurama", "futurama"], ["Reality TV", "reality"], ["Love Island TV", "loveisland"], ["Takeshi's Castle", "takeshi"], ["Movies", "movies"], ["Star Wars", "starwars"], ["Documentaries", "docu"], ["Sitcoms", "sitcoms"]]
   cols = ["0xFF9F0AFF", "0x5E5CE6FF", "0x30D158FF", "0xFF375FFF", "0x64D2FFFF", "0xFFD60AFF", "0xBF5AF2FF", "0xFF453AFF", "0x1DB954FF", "0x0A84FFFF"]
   out = []
   for each d in defs
@@ -305,6 +308,7 @@ function rule(k as string, x as object) as boolean
   if k = "futurama" then return R.futurama.IsMatch(x.n)
   if k = "reality" then return isReality(x)
   if k = "loveisland" then return R.loveisland.IsMatch(x.n)
+  if k = "takeshi" then return R.takeshi.IsMatch(x.n)
   if k = "movies" then return x.t = "M" and not isWrest(x)
   if k = "starwars" then return R.starwars.IsMatch(x.n)
   if k = "docu" then return R.gDocu.IsMatch(x.g)
@@ -363,7 +367,7 @@ function logoFor(name as string) as string
   k = LCase(name)
   r = CreateObject("roRegex", "[^a-z0-9]+", "")
   k = r.ReplaceAll(k, "")
-  known = {wwe: 1, pre2007wwe: 1, aew: 1, allotherwrestling: 1, simpsons: 1, futurama: 1, realitytv: 1, loveislandtv: 1, movies: 1, starwars: 1, documentaries: 1, sitcoms: 1}
+  known = {wwe: 1, pre2007wwe: 1, aew: 1, allotherwrestling: 1, simpsons: 1, futurama: 1, realitytv: 1, loveislandtv: 1, takeshiscastle: 1, movies: 1, starwars: 1, documentaries: 1, sitcoms: 1}
   if known[k] <> invalid then return "pkg:/images/jl_" + k + ".png"
   return ""
 end function
@@ -556,4 +560,35 @@ function advance(i as integer, idx as integer) as object
   dist = (((a.i - idx) mod n) + n) mod n
   if dist = 0 or dist > n - 5 then return play(i, idx + 1, 0)
   return play(i, a.i, a.off)
+end function
+
+' ---------- the guide: every channel's programmes between ws and ws + span ----------
+function grid(ws as integer, span as integer) as object
+  out = []
+  we = ws + span
+  for ci = 0 to m.ch.count() - 1
+    c = m.ch[ci]
+    a = at(c, ws)
+    idx = a.i
+    st = ws - a.off
+    progs = []
+    k = 0
+    while st < we and k < 40
+      q = entry(c, idx)
+      se = ""
+      if q.e <> invalid then
+        se = "S" + q.e.s.ToStr() + " E" + q.e.e.ToStr()
+      else if q.x.y > 0 then
+        se = q.x.y.ToStr()
+      end if
+      id = q.x.i
+      if q.e <> invalid then id = q.e.i
+      progs.push({n: q.x.n, se: se, ep: epLine(q), s: st, e: st + q.d, idx: idx, sid: q.x.i, id: id, movie: (q.e = invalid), item: itemOf(q)})
+      st = st + q.d
+      idx = idx + 1
+      k = k + 1
+    end while
+    out.push({name: c.name, num: c.num, col: c.col, logo: c.logo, p: progs})
+  end for
+  return {ok: true, ws: ws, span: span, ch: out}
 end function

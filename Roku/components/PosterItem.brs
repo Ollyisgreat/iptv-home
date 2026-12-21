@@ -14,6 +14,10 @@ sub init()
   m.chkI = icon(m.z, "check", 170, 22, 22, "0xFFFFFFFF")
   m.barBg = rect(m.z, 14, 303, 186, 6, "0xFFFFFF59")
   m.bar = rect(m.z, 14, 303, 0, 6, "0xFFFFFFFF")
+  ' rating badge (top right), like the Fire Stick's Midnight posters
+  m.rb = rbox(m.z, 140, 8, 66, 26, 12, "0x070A16C7")
+  m.rl = lbl(m.z, 149, 11, "", 15, "b", "0xFFD66BFF")
+  m.rb.visible = false
   m.ring = edge(m.z, "ring23", -5, -5, 224, 331, p.ring)
   m.ring.opacity = 0
   m.tg = grp(m.cell, 0, 335)
@@ -31,6 +35,15 @@ sub onContent()
   m.ph.blendColor = hueColor(t)
   m.img.visible = true
   m.img.uri = c.HDPosterUrl
+  rt = toStr(c.rate)
+  m.rb.visible = rt <> ""
+  m.rl.text = rt
+  if rt <> "" then
+    w = textW(m.rl) + 18
+    m.rb.width = w
+    m.rb.translation = [206 - w, 8]
+    m.rl.translation = [206 - w + 9, 11]
+  end if
   pl = isTrue(c.played)
   m.chk.visible = pl
   m.chkI.visible = pl

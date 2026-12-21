@@ -137,7 +137,7 @@ sub more()
   m.busy = true
   typ = "Movie"
   if m.top.section = "shows" then typ = "Series"
-  jf("page", "/Users/" + acct().uid + "/Items?IncludeItemTypes=" + typ + "&Recursive=true&SortBy=SortName&SortOrder=Ascending&StartIndex=" + n.ToStr() + "&Limit=105&Fields=ProductionYear,ChildCount,RunTimeTicks,Genres&EnableImageTypes=Primary,Backdrop&ImageTypeLimit=1")
+  jf("page", "/Users/" + acct().uid + "/Items?IncludeItemTypes=" + typ + "&Recursive=true&SortBy=SortName&SortOrder=Ascending&StartIndex=" + n.ToStr() + "&Limit=105&Fields=ProductionYear,ChildCount,RunTimeTicks,Genres,CommunityRating&EnableImageTypes=Primary,Backdrop&ImageTypeLimit=1")
 end sub
 
 sub onApi(e as object)
@@ -169,7 +169,13 @@ sub onApi(e as object)
       else
         c.ShortDescriptionLine2 = joinDot([toStr(it.ProductionYear), dur(ticksSec(it.RunTimeTicks))])
       end if
-      c.addFields({pct: pctOf(it), played: isTrue(gv(gv(it, "UserData"), "Played"))})
+      rt = ""
+      cr = num(it.CommunityRating)
+      if cr > 0 and isTrue(thm().mid) then
+        t10 = Int(cr * 10 + 0.5)
+        rt = "★ " + Int(t10 / 10).ToStr() + "." + (t10 mod 10).ToStr()
+      end if
+      c.addFields({pct: pctOf(it), played: isTrue(gv(gv(it, "UserData"), "Played")), rate: rt})
     end for
     m.gCount.text = toStr(m.total)
     if m.items.count() = 0 then m.msg.text = "Nothing in this library yet."

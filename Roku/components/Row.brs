@@ -25,7 +25,9 @@ sub build()
       x = x + g
     end if
     t = toStr(it.ui)
-    if t = "live" or t = "go" then
+    if t = "chan" then
+      n = makeChan(it, i)
+    else if t = "live" or t = "go" then
       n = makeLive(it, i)
     else if t = "pill" then
       n = makePill(it, i)
@@ -89,6 +91,21 @@ function makeCard(it as object, i as integer) as object
     rect(z, 24, h - 27, w - 48, 7, "0xFFFFFF59")
     rect(z, 24, h - 27, Int((w - 48) * pct / 100), 7, "0xFFFFFFFF")
   end if
+  ' Midnight: rating badge (top right) and episode tag (top left)
+  if toStr(it.rate) <> "" then
+    rl = lbl(invalid, 9, 3, it.rate, 15, "b", "0xFFD66BFF")
+    rw = textW(rl) + 18
+    rbox(z, w - rw - 8, 8, rw, 26, 12, "0x070A16C7")
+    rl.translation = [w - rw - 8 + 9, 11]
+    z.appendChild(rl)
+  end if
+  if toStr(it.tag) <> "" then
+    tl = lbl(invalid, 0, 0, it.tag, 15, "b", "0xFFFFFFFF")
+    tw2 = textW(tl) + 18
+    rbox(z, 10, 10, tw2, 26, 12, "0x070A16C7")
+    tl.translation = [19, 13]
+    z.appendChild(tl)
+  end if
   if isTrue(it.played) then
     rbox(z, w - 52, 14, 38, 38, 18, "0x00000099")
     icon(z, "check", w - 44, 22, 22, "0xFFFFFFFF")
@@ -111,7 +128,9 @@ function makeCard(it as object, i as integer) as object
     tx = Int(ts * 0.85)
   end if
   n.t = lbl(n.tg, tx, 0, it.title, ts, tw, p.text, w - tx)
-  n.m = lbl(n.tg, 0, Int(ts * 1.22) + 4, it.meta, ms, "r", p.muted, w)
+  mcol = p.muted
+  if it.mcol <> invalid then mcol = it.mcol
+  n.m = lbl(n.tg, 0, Int(ts * 1.22) + 4, it.meta, ms, "r", mcol, w)
   return n
 end function
 
@@ -151,6 +170,38 @@ function makeLive(it as object, i as integer) as object
     n.barW = w - 152
   end if
   n.ring = edge(z, "ring29", -4, -4, w + 8, 128, p.ring)
+  n.ring.opacity = 0
+  return n
+end function
+
+' Midnight channel tile: logo · name (or the blue IPTV Guide tile)
+function makeChan(it as object, i as integer) as object
+  w = 310
+  if isTrue(it.go) then w = 250
+  root = grp(m.track)
+  z = grp(root)
+  z.scaleRotateCenter = [w / 2, 56]
+  n = {root: root, z: z, w: w, h: 112, kind: "chan", tmove: 0}
+  if isTrue(it.go) then
+    n.bg = rbox(z, 0, 0, w, 112, 18, "0x4F7CFF2E")
+    icon(z, "tv", 22, 34, 44, "0xF4F6FFFF")
+    lbl(z, 80, 40, it.title, 22, "b", "0xF4F6FFFF", w - 96)
+  else
+    n.bg = rbox(z, 0, 0, w, 112, 18, "0x788CFF14")
+    n.ed = edge(z, "thin16", 0, 0, w, 112, "0x8CA0FF24")
+    rbox(z, 18, 26, 88, 60, 10, "0xFFFFFF14")
+    if toStr(it.logo) <> "" then
+      lg = pic(z, 22, 30, 80, 52, "scaleToFit")
+      lg.uri = it.logo
+    else
+      ini = lbl(z, 18, 26, initials(toStr(it.title)), 22, "b", "0x8D96B8FF", 88, 60)
+      ini.horizAlign = "center"
+      ini.vertAlign = "center"
+    end if
+    n.t = lbl(z, 122, 0, it.title, 22, "b", "0xF4F6FFFF", w - 140, 112)
+    n.t.vertAlign = "center"
+  end if
+  n.ring = edge(z, "ring22", -4, -4, w + 8, 120, "0xFFFFFFFF")
   n.ring.opacity = 0
   return n
 end function
@@ -319,7 +370,7 @@ sub paint(anim as boolean)
     n = m.nodes[i]
     f = m.has and i = m.idx
     zoom = m.top.zoom
-    if n.kind = "live" then zoom = 1.07
+    if n.kind = "live" or n.kind = "chan" then zoom = 1.07
     if n.kind = "pill" or n.kind = "btn" then zoom = 1.07
     if f then
       tween(n.z, "scale", [zoom, zoom], d)

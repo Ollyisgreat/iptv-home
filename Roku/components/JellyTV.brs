@@ -1,32 +1,26 @@
-' Jelly TV screen: channels on the left, what's on now on the right (picture, title, time left,
-' View show / Watch from start, then Up next). OK tunes in part-way through, like real TV.
+' Jelly TV, guide layout (same as the Fire Stick):
+' top half = the programme you're on, shown big; bottom half = a TV guide,
+' channels down the left and two hours of programmes across, with a red line at the time now.
+' ▲▼ changes channel (keeping the time), ◀▶ moves through programmes (the guide slides along),
+' OK on what's on now tunes in part-way through; OK on anything else (or ✱) gives a menu.
+function JT_SPAN() as integer
+  return 7200
+end function
+
+function JT_W() as integer
+  return 1410
+end function
+
 sub init()
   p = thm()
   m.p = p
-  m.glass = isTrue(p.glassTheme)
   rect(m.top, 0, 0, 1920, 1080, p.bg1)
-  if not m.glass and toStr(p.stage) <> "" and not isTrue(p.mid) then
-    st = pic(m.top, 0, 0, 1920, 1080, "scaleToFill")
-    st.uri = p.stage
-  end if
-  if isTrue(p.mid) then
-    gl = pic(m.top, 0, 0, 1920, 1080, "scaleToFill")
-    gl.uri = "pkg:/images/wfade_v.png"
-    gl.blendColor = "0x1D2A5566"
-    gl.scaleRotateCenter = [960, 540]
-    gl.rotation = 3.14159
-  end if
-  bx = 538
-  bw = 1382
-  if m.glass then
-    bx = 0
-    bw = 1920
-  end if
+  ' picture of the programme you're on (top right), faded into the background
   m.bg = []
   for k = 0 to 1
-    b = pic(m.top, bx, 0, bw, 1080, "scaleToZoom")
-    b.loadWidth = 1280
-    b.loadHeight = 720
+    b = pic(m.top, 600, 0, 1320, 540, "scaleToZoom")
+    b.loadWidth = 1320
+    b.loadHeight = 540
     b.opacity = 0
     b.id = "b" + k.ToStr()
     b.observeField("loadStatus", "onBg")
@@ -34,122 +28,70 @@ sub init()
   end for
   m.bgi = 0
   m.bgKey = ""
-  if m.glass then
-    s1 = pic(m.top, 0, 0, 1300, 1080, "scaleToFill")
-    s1.uri = "pkg:/images/grad_left.png"
-    s2 = pic(m.top, 0, 420, 1920, 660, "scaleToFill")
-    s2.uri = "pkg:/images/grad_up.png"
-    s3 = pic(m.top, 0, 0, 1920, 240, "scaleToFill")
-    s3.uri = "pkg:/images/grad_down.png"
-  else
-    f1 = pic(m.top, bx, 0, 760, 1080, "scaleToFill")
-    f1.uri = "pkg:/images/wfade_h.png"
-    f1.blendColor = p.bg1
-    f2 = pic(m.top, bx, 340, bw, 740, "scaleToFill")
-    f2.uri = "pkg:/images/wfade_v.png"
-    f2.blendColor = p.bg1
-    f3 = pic(m.top, bx, 0, bw, 260, "scaleToFill")
-    f3.uri = "pkg:/images/wfade_v.png"
-    f3.blendColor = p.bg1
-    f3.scaleRotateCenter = [bw / 2, 130]
-    f3.rotation = 3.14159
-  end if
-  ' title + clock
-  ttl = "Jelly TV"
-  if m.glass then ttl = "J E L L Y   T V"
-  m.tt = lbl(m.top, 90, 46, ttl, 58, "b", p.text)
-  m.sub = lbl(m.top, 92, 124, "Tuning in to your library…", 22, "r", p.muted, 600)
-  m.clk = lbl(m.top, 1290, 52, hm(), 36, "s", p.muted, 540)
+  fd = pic(m.top, 600, 0, 1320, 540, "scaleToFill")
+  fd.uri = "pkg:/images/jt_fade.png"
+  fd.blendColor = p.bg1
+  ' title · channel count · clock
+  m.tt = lbl(m.top, 90, 46, "Jelly TV", 32, "b", p.text)
+  m.sub = lbl(m.top, 90 + textW(m.tt) + 14, 53, "Tuning in…", 24, "r", p.muted, 700)
+  m.clk = lbl(m.top, 1290, 44, jhm(nowSec()), 36, "s", p.text, 540)
   m.clk.horizAlign = "right"
-  ' channel list
-  m.lx = 62
-  m.ly = 184
-  m.lw = 680
-  m.lh = 820
-  if m.glass then
-    rbox(m.top, 44, 170, 700, 866, 40, "0x78828C40")
-    edge(m.top, "thin40", 44, 170, 700, 866, "0xFFFFFF38")
-    m.lx = 58
-    m.ly = 190
-    m.lh = 826
-  end if
-  m.clip = CreateObject("roSGNode", "Group")
-  m.clip.clippingRect = [m.lx - 10, m.ly - 6, m.lw + 20, m.lh + 12]
-  m.top.appendChild(m.clip)
-  m.list = grp(m.clip, m.lx, m.ly)
-  m.msg = lbl(m.top, m.lx + 20, m.ly + 60, "", 25, "r", p.muted, m.lw - 40)
-  m.msg.wrap = true
-  m.rows = []
-  m.ch = []
-  m.sel = 0
-  m.scroll = 0
-  m.zone = "list"
-  m.bi = 0
-  ' preview
-  px = 800
-  if m.glass then px = 790
-  m.pv = grp(m.top, px, 0)
-  m.pv.visible = false
-  rbox(m.pv, 0, 516, 86, 36, 8, "0xFF3B30FF")
-  lv = lbl(m.pv, 0, 521, "LIVE", 19, "b", "0xFFFFFFFF", 86)
-  lv.horizAlign = "center"
-  kc = p.accent
-  if m.glass then kc = "0xFFFFFFFF"
-  m.kickG = grp(m.pv, 100, 515)
-  m.kick = lbl(m.pv, 150, 522, "", 20, "b", kc, 860)
-  m.tTitle = lbl(m.pv, 0, 562, "", 70, "b", p.text, 1030)
-  m.logo = pic(m.pv, 0, 556, 600, 100, "scaleToFit")
+  m.clk.opacity = 0.85
+  ' the programme you're on
+  m.nw = grp(m.top, 90, 112)
+  m.nw.visible = false
+  m.kick = grp(m.nw, 0, 0)
+  m.tTitle = lbl(m.nw, 0, 0, "", 76, "b", p.text, 980)
+  m.logo = pic(m.nw, 0, 0, 600, 124, "scaleToFit")
   m.logo.visible = false
   m.logo.observeField("loadStatus", "onLogo")
-  m.tEp = lbl(m.pv, 0, 660, "", 27, "s", p.text, 1030)
-  m.tOv = lbl(m.pv, 0, 704, "", 22, "r", p.muted, 960)
+  m.tEp = lbl(m.nw, 0, 0, "", 29, "s", p.text, 980)
+  m.tOv = lbl(m.nw, 0, 0, "", 21, "r", p.muted, 860)
   m.tOv.wrap = true
   m.tOv.maxLines = 2
-  m.tTime = lbl(m.pv, 0, 776, "", 22, "r", p.muted)
-  m.pBg = rect(m.pv, 0, 786, 300, 6, p.bar)
-  m.pFill = rect(m.pv, 0, 786, 0, 6, p.accent)
-  if m.glass then
-    m.pBg.color = "0xFFFFFF40"
-    m.pFill.color = "0xFFFFFFFF"
-  end if
-  m.tLeft = lbl(m.pv, 0, 776, "", 22, "r", p.muted)
-  m.btns = []
-  bx2 = 0
-  for each d in [{k: "view", t: "View show"}, {k: "start", t: "Watch from start", ic: "restart"}]
-    g = grp(m.pv, bx2, 822)
-    o = {k: d.k, g: g}
-    o.bg = rbox(g, 0, 0, 10, 60, 29, p.glass)
-    o.ed = edge(g, "thin29", 0, 0, 10, 60, p.glassB)
-    lx = 30
-    if d.ic <> invalid then
-      o.ic = icon(g, d.ic, 26, 18, 24, p.text)
-      lx = 60
-    end if
-    o.l = lbl(g, lx, 14, d.t, 23, "s", p.text)
-    o.lx = lx
-    m.btns.push(o)
-    bx2 = bx2 + 260
-  end for
-  m.nx = []
-  for j = 0 to 2
-    g = grp(m.pv, j * 344, 908)
-    rbox(g, 0, 0, 328, 112, 20, p.glass)
-    edge(g, "thin24", 0, 0, 328, 112, p.glassB)
-    o = {g: g}
-    o.t = lbl(g, 22, 16, "", 18, "b", p.muted, 290)
-    o.n = lbl(g, 22, 42, "", 22, "s", p.text, 290)
-    o.e = lbl(g, 22, 72, "", 18, "r", p.muted, 290)
-    m.nx.push(o)
-  end for
-  m.slots = invalid
+  m.tOv.lineSpacing = 8
+  m.timeG = grp(m.nw, 0, 0)
+  m.tTime = lbl(m.timeG, 0, 0, "", 23, "r", p.muted)
+  m.pBg = rbox(m.timeG, 0, 10, 280, 6, 3, "0x7F7F7F4D")
+  m.pFill = rbox(m.timeG, 0, 10, 0, 6, 3, p.text)
+  m.tLeft = lbl(m.timeG, 0, 0, "", 23, "r", p.muted)
+  m.nxG = grp(m.nw, 0, 0)
+  m.nxB = lbl(m.nxG, 0, 0, "Up next", 23, "s", p.text)
+  m.nxT = lbl(m.nxG, textW(m.nxB) + 14, 0, "", 23, "r", p.muted, 880)
+  ' hint · time ruler
+  m.hint = lbl(m.top, 90, 556, "OK Watch  ·  ✱ More", 16, "r", p.muted)
+  m.rul = grp(m.top, 420, 540)
+  ' the guide
+  m.clip = CreateObject("roSGNode", "Group")
+  m.clip.clippingRect = [0, 592, 1920, 488]
+  m.top.appendChild(m.clip)
+  m.list = grp(m.clip, 90, 596)
+  m.nowL = grp(m.top, 0, 540)
+  rect(m.nowL, -1, 0, 3, 540, "0xFF3B4EFF")
+  rbox(m.nowL, -8, 36, 17, 17, 8, "0xFF3B4EFF")
+  m.nowL.visible = false
+  m.msg = lbl(m.top, 90, 680, "", 25, "r", p.muted, 1740)
+  m.msg.horizAlign = "center"
+  m.msg.wrap = true
+  m.ch = []
+  m.rows = []
+  m.r = 0
+  m.bi = 0
+  m.ft = nowSec()
+  m.ws = ws0()
   m.ov = {}
-  m.ovId = ""
-  m.refT = mkTimer(20, "refresh", true)
-  m.pvT = mkTimer(0.15, "askSlots")
-  m.clkT = mkTimer(10, "clockTick", true)
+  m.ovWant = ""
   m.seq = 0
-  layoutBtns()
+  m.refT = mkTimer(60, "refresh", true)
+  m.clkT = mkTimer(10, "clockTick", true)
+  m.pvT = mkTimer(0.2, "loadExtras")
 end sub
+
+' half an hour before the last half-hour
+function ws0() as integer
+  n = nowSec()
+  return n - (n mod 1800) - 1800
+end function
 
 function open(p as dynamic) as dynamic
   m.top.setFocus(true)
@@ -157,13 +99,14 @@ function open(p as dynamic) as dynamic
   m.jt.observeFieldScoped("resp", "onResp")
   m.refT.control = "start"
   m.clkT.control = "start"
-  ask({op: "list"})
+  m.first = true
+  askGrid()
   return invalid
 end function
 
 function onReturn(p as dynamic) as dynamic
   m.top.setFocus(true)
-  ask({op: "list"})
+  askGrid()
   return invalid
 end function
 
@@ -174,12 +117,23 @@ sub ask(q as object)
   m.jt.req = q
 end sub
 
+sub askGrid()
+  ask({op: "grid", ws: m.ws, span: JT_SPAN()})
+end sub
+
 sub refresh()
-  ask({op: "list"})
+  ' keep the window moving with the clock when you're looking at "now"
+  w0 = ws0()
+  if m.ws < w0 then
+    m.ws = w0
+    if m.ft < w0 then m.ft = nowSec()
+  end if
+  askGrid()
 end sub
 
 sub clockTick()
-  m.clk.text = hm()
+  m.clk.text = jhm(nowSec())
+  paintNowLine()
   paintTime()
 end sub
 
@@ -188,45 +142,35 @@ sub onResp(e as object)
   r = e.getData()
   if r = invalid then return
   if toStr(r.tag) <> "jtv" then return
-  if r.op = "list" then
+  if r.op = "grid" then
     if not isTrue(r.ok) then
       if m.ch.count() = 0 then
         m.msg.text = "Couldn't load your library." + Chr(10) + toStr(r.err)
-        m.sub.text = "Jelly TV"
+        m.sub.text = ""
       end if
       return
     end if
-    first = (m.ch.count() = 0)
+    if Int(num(r.ws)) <> m.ws then return
     m.ch = r.ch
-    if m.ch.count() = 0 then
+    n = m.ch.count()
+    if n = 0 then
       m.msg.text = "Nothing to put on yet. Add some films or shows to Jellyfin."
       return
     end if
     m.msg.text = ""
-    n = m.ch.count()
     s = "s"
     if n = 1 then s = ""
-    m.sub.text = n.ToStr() + " channel" + s + " · from your library"
-    if first or m.rows.count() <> n then
-      if first then
-        last = toStr(cfg().jtvLast)
-        for i = 0 to n - 1
-          if m.ch[i].name = last then m.sel = i
-        end for
-      end if
-      if m.sel >= n then m.sel = 0
-      buildRows()
-    else
+    m.sub.text = "· " + n.ToStr() + " channel" + s
+    if m.first then
+      m.first = false
+      last = toStr(cfg().jtvLast)
       for i = 0 to n - 1
-        fillRow(i)
+        if m.ch[i].name = last then m.r = i
       end for
     end if
-    askSlots()
-  else if r.op = "slots" then
-    if Int(num(r.i)) <> m.sel then return
-    m.slots = r.slots
-    paintPreview()
-  else if r.op = "tune" then
+    if m.r >= n then m.r = n - 1
+    buildGrid()
+  else if r.op = "tune" or r.op = "from" then
     if not isTrue(r.ok) then return
     c = cfg()
     c.jtvLast = r.name
@@ -235,30 +179,92 @@ sub onResp(e as object)
   end if
 end sub
 
-' ---------- channel list ----------
-sub buildRows()
+' ---------- the guide ----------
+function xOf(t as integer) as integer
+  return Int((t - m.gws) * JT_W() / JT_SPAN())
+end function
+
+' "2:55 PM" (no leading zero, like the Fire Stick guide)
+function jhm(t as integer) as string
+  s = hm(t)
+  if Left(s, 1) = "0" then s = Mid(s, 2)
+  return s
+end function
+
+sub buildGrid()
+  p = m.p
+  m.gws = m.ws
+  ' ruler: every half hour
+  m.rul.removeChildrenIndex(m.rul.getChildCount(), 0)
+  t = m.ws
+  while t < m.ws + JT_SPAN()
+    lbl(m.rul, xOf(t), 10, jhm(t), 21, "s", p.muted)
+    t = t + 1800
+  end while
   m.list.removeChildrenIndex(m.list.getChildCount(), 0)
   m.rows = []
-  p = m.p
+  now = nowSec()
+  we = m.ws + JT_SPAN()
   for i = 0 to m.ch.count() - 1
-    g = grp(m.list, 0, i * 106)
-    o = {g: g}
-    o.bg = rbox(g, 0, 0, m.lw - 10, 100, 22, p.pill)
-    o.bg.visible = false
-    o.num = lbl(g, 22, 36, pad2(m.ch[i].num), 22, "s", p.muted)
-    chanLogo(g, m.ch[i], 76, 21, 58)
-    o.name = lbl(g, 152, 14, m.ch[i].name, 28, "s", p.text, m.lw - 190)
-    o.now = lbl(g, 152, 50, "", 20, "r", p.muted, m.lw - 190)
-    o.barBg = rect(g, 152, 82, 380, 4, p.bar)
-    o.bar = rect(g, 152, 82, 0, 4, p.accent)
+    c = m.ch[i]
+    g = grp(m.list, 0, i * 90)
+    o = {g: g, blocks: []}
+    o.cell = rbox(g, 0, 0, 320, 80, 16, "0x7F7F7F14")
+    o.num = lbl(g, 18, 26, pad2(c.num), 21, "b", p.muted)
+    chanLogo(g, c, 66, 16, 48)
+    o.name = lbl(g, 130, 0, c.name, 23, "b", p.text, 176, 80)
+    o.name.vertAlign = "center"
+    bg = grp(g, 330, 0)
+    for each q in c.p
+      a = q.s
+      b = q.e
+      if a < m.ws then a = m.ws
+      if b > we then b = we
+      x = xOf(a)
+      w = xOf(b) - x - 6
+      if w > 4 then
+        bl = {q: q, x: x, w: w}
+        bl.g = grp(bg, x, 0)
+        past = q.e <= now
+        bl.past = past
+        col = "0x7F7F7F1F"
+        if past then col = "0x7F7F7F0F"
+        bl.bg = rbox(bl.g, 0, 0, w, 80, 14, col)
+        bl.ring = edge(bl.g, "ring20", -5, -5, w + 10, 90, "0xFFFFFFFF")
+        bl.ring.visible = false
+        px = 18
+        if w < 60 then px = 6
+        tw = w - px * 2
+        if tw < 1 then tw = 1
+        bl.t = lbl(bl.g, px, 12, q.n, 22, "b", p.text, tw)
+        bl.s = lbl(bl.g, px, 42, joinDot([jhm(q.s), q.se]), 18, "r", p.muted, tw)
+        if past then
+          bl.t.opacity = 0.5
+          bl.s.opacity = 0.5
+        end if
+        o.blocks.push(bl)
+      end if
+    end for
     m.rows.push(o)
-    fillRow(i)
   end for
-  paintRows()
-  scrollTo(false)
+  m.bi = blockAt(m.r, m.ft)
+  paintGrid()
+  paintNowLine()
 end sub
 
-' the channel's own little logo, or its initials on its colour
+' the block on row r that covers time t (or the nearest one)
+function blockAt(r as integer, t as integer) as integer
+  o = m.rows[r]
+  if o = invalid then return 0
+  best = 0
+  for i = 0 to o.blocks.count() - 1
+    q = o.blocks[i].q
+    if q.s <= t and q.e > t then return i
+    if q.s <= t then best = i
+  end for
+  return best
+end function
+
 sub chanLogo(parent as object, c as object, x as integer, y as integer, sz as integer)
   if toStr(c.logo) <> "" then
     lg = pic(parent, x, y, sz, sz, "scaleToFit")
@@ -267,9 +273,7 @@ sub chanLogo(parent as object, c as object, x as integer, y as integer, sz as in
     lg.uri = c.logo
     return
   end if
-  r = 14
-  if sz < 50 then r = 9
-  rbox(parent, x, y, sz, sz, r, toStr(c.col))
+  rbox(parent, x, y, sz, sz, 12, toStr(c.col))
   ini = ""
   for each w in toStr(c.name).Split(" ")
     if w <> "" and Len(ini) < 2 then ini = ini + UCase(Left(w, 1))
@@ -278,137 +282,178 @@ sub chanLogo(parent as object, c as object, x as integer, y as integer, sz as in
   t.horizAlign = "center"
 end sub
 
-sub fillRow(i as integer)
-  o = m.rows[i]
-  c = m.ch[i]
-  if o = invalid or c = invalid then return
-  o.now.text = toStr(c.now.line)
-  o.bar.width = Int(380 * frac(c.now))
-end sub
-
-function frac(s as dynamic) as float
-  if s = invalid then return 0
-  a = Int(num(s.s))
-  b = Int(num(s.e))
-  if b <= a then return 0
-  v = (nowSec() - a) / (b - a)
-  if v < 0 then v = 0
-  if v > 1 then v = 1
-  return v
-end function
-
-sub paintRows()
+sub paintGrid()
   p = m.p
   for i = 0 to m.rows.count() - 1
     o = m.rows[i]
-    f = (i = m.sel)
-    o.bg.visible = f and m.zone = "list"
-    hi = f and m.zone = "list"
-    if hi then
-      o.name.color = p.pillText
-      o.num.color = p.focusMuted
-      o.now.color = p.focusMuted
-    else
-      o.name.color = p.text
-      o.num.color = p.muted
-      o.now.color = p.muted
-      if f then o.name.color = p.accent
-    end if
+    sel = (i = m.r)
+    if sel then o.cell.blendColor = "0x7F7F7F33" else o.cell.blendColor = "0x7F7F7F14"
+    for j = 0 to o.blocks.count() - 1
+      bl = o.blocks[j]
+      f = sel and j = m.bi
+      bl.ring.visible = f
+      if f then
+        bl.bg.blendColor = p.pill
+        bl.t.color = p.pillText
+        bl.s.color = p.pillText
+        bl.t.opacity = 1
+        bl.s.opacity = 0.6
+      else
+        if bl.past then bl.bg.blendColor = "0x7F7F7F0F" else bl.bg.blendColor = "0x7F7F7F1F"
+        bl.t.color = p.text
+        bl.s.color = p.muted
+        if bl.past then
+          bl.t.opacity = 0.5
+          bl.s.opacity = 0.5
+        else
+          bl.t.opacity = 1
+          bl.s.opacity = 1
+        end if
+      end if
+    end for
   end for
-end sub
-
-sub scrollTo(anim as boolean)
-  y = m.sel * 106
-  if y - m.scroll > m.lh - 106 then m.scroll = y - (m.lh - 106)
-  if y < m.scroll then m.scroll = y
-  if m.scroll < 0 then m.scroll = 0
-  if anim then
-    tween(m.list, "translation", [m.lx, m.ly - m.scroll], 0.2)
-  else
-    m.list.translation = [m.lx, m.ly - m.scroll]
-  end if
-end sub
-
-sub moveSel(d as integer)
-  n = m.ch.count()
-  if n = 0 then return
-  i = m.sel + d
-  if i < 0 then i = 0
-  if i > n - 1 then i = n - 1
-  if i = m.sel then return
-  m.sel = i
-  paintRows()
-  scrollTo(true)
-  ' show the basics straight away, the rest when you stop moving
-  m.slots = [m.ch[i].now]
+  ' keep the row you're on in view (two rows above it)
+  top = m.r - 2
+  if top < 0 then top = 0
+  tween(m.list, "translation", [90, 596 - top * 90], 0.2)
   paintPreview()
-  restart(m.pvT)
 end sub
 
-sub askSlots()
-  if m.ch.count() = 0 then return
-  ask({op: "slots", i: m.sel})
-end sub
-
-' ---------- preview ----------
-sub paintPreview()
-  if m.slots = invalid or m.ch.count() = 0 then return
-  if m.slots.count() = 0 then return
-  s = m.slots[0]
-  c = m.ch[m.sel]
-  m.pv.visible = true
-  m.kick.text = pad2(c.num) + " · " + UCase(c.name)
-  if m.kickFor <> c.name then
-    m.kickFor = c.name
-    m.kickG.removeChildrenIndex(m.kickG.getChildCount(), 0)
-    chanLogo(m.kickG, c, 0, 0, 38)
+sub paintNowLine()
+  n = nowSec()
+  if m.gws = invalid or m.rows.count() = 0 then
+    m.nowL.visible = false
+    return
   end if
-  if m.cur = invalid or toStr(m.cur.id) <> toStr(s.id) then
-    m.tTitle.text = toStr(s.title)
+  if n < m.gws or n > m.gws + JT_SPAN() then
+    m.nowL.visible = false
+    return
+  end if
+  m.nowL.visible = true
+  m.nowL.translation = [420 + xOf(n), 540]
+end sub
+
+function curProg() as dynamic
+  o = m.rows[m.r]
+  if o = invalid then return invalid
+  bl = o.blocks[m.bi]
+  if bl = invalid then return invalid
+  return bl.q
+end function
+
+' ---------- the programme you're on ----------
+sub paintPreview()
+  q = curProg()
+  if q = invalid then return
+  p = m.p
+  c = m.ch[m.r]
+  m.nw.visible = true
+  ' LIVE / LATER / EARLIER · logo · 01 · WWE
+  now = nowSec()
+  m.kick.removeChildrenIndex(m.kick.getChildCount(), 0)
+  tag = "LIVE"
+  tcol = "0xFF3B4EFF"
+  tfg = "0xFFFFFFFF"
+  if q.s > now then
+    tag = "LATER"
+    tcol = "0x7F7F7F47"
+    tfg = p.text
+  else if q.e <= now then
+    tag = "EARLIER"
+    tcol = "0x7F7F7F47"
+    tfg = p.text
+  end if
+  tl = lbl(invalid, 11, 10, tag, 18, "b", tfg)
+  tw = textW(tl) + 22
+  rbox(m.kick, 0, 7, tw, 32, 8, tcol)
+  m.kick.appendChild(tl)
+  chanLogo(m.kick, c, tw + 14, 0, 46)
+  lbl(m.kick, tw + 74, 9, pad2(c.num) + " · " + UCase(c.name), 22, "b", p.accent, 800)
+  key = toStr(q.id) + "@" + q.s.ToStr()
+  if key <> m.pvKey then
+    m.pvKey = key
+    m.tTitle.text = q.n
     m.tTitle.visible = true
     m.logo.visible = false
-    m.logoFor = toStr(s.sid)
-    m.logo.uri = jfImg(s.sid, "Logo", 640)
-    m.tEp.text = toStr(s.ep)
+    m.logoOn = false
+    m.tEp.text = q.ep
     m.tOv.text = ""
-    m.ovWant = toStr(s.id)
-    if m.ov[m.ovWant] <> invalid then
-      m.tOv.text = m.ov[m.ovWant]
-    else
-      jf("ov", "/Users/" + acct().uid + "/Items/" + m.ovWant)
-    end if
-    backdrop(s)
-    if isTrue(s.movie) then m.btns[0].l.text = "View film" else m.btns[0].l.text = "View show"
-    layoutBtns()
+    m.ovWant = toStr(q.id)
+    if m.ov[m.ovWant] <> invalid then m.tOv.text = m.ov[m.ovWant]
+    ' up next on this channel
+    m.nxT.text = ""
+    for each x in c.p
+      if x.s >= q.e and m.nxT.text = "" then m.nxT.text = jhm(x.s) + " · " + x.n + iif(x.se <> "", " · " + x.se, "")
+    end for
+    m.nxG.visible = m.nxT.text <> ""
+    restart(m.pvT)
   end if
-  m.cur = s
+  m.cur = q
   paintTime()
-  for j = 0 to 2
-    o = m.nx[j]
-    n = m.slots[j + 1]
-    o.g.visible = (n <> invalid)
-    if n <> invalid then
-      o.t.text = hm(Int(num(n.s)))
-      o.n.text = toStr(n.title)
-      o.e.text = toStr(n.ep)
-    end if
-  end for
+  stackPreview()
+end sub
+
+function iif(c as boolean, a as dynamic, b as dynamic) as dynamic
+  if c then return a
+  return b
+end function
+
+' logo, overview and picture load once you stop moving
+sub loadExtras()
+  q = m.cur
+  if q = invalid then return
+  m.logoFor = toStr(q.sid)
+  m.logo.uri = jfImg(q.sid, "Logo", 640)
+  if m.ov[toStr(q.id)] = invalid then jf("ov", "/Users/" + acct().uid + "/Items/" + toStr(q.id))
+  backdrop(q)
+end sub
+
+sub stackPreview()
+  y = 64
+  if m.logoOn then
+    m.logo.translation = [0, y]
+    y = y + Int(m.logo.height)
+  else
+    m.tTitle.translation = [0, y - 4]
+    y = y + 80
+  end if
+  y = y + 14
+  m.tEp.translation = [0, y]
+  y = y + 38
+  if m.tOv.text <> "" then
+    m.tOv.translation = [0, y + 8]
+    y = y + 8 + Int(m.tOv.boundingRect().height)
+  end if
+  m.timeG.translation = [0, y + 16]
+  y = y + 16 + 30
+  m.nxG.translation = [0, y + 8]
 end sub
 
 sub paintTime()
-  s = m.cur
-  if s = invalid then return
-  a = Int(num(s.s))
-  b = Int(num(s.e))
-  m.tTime.text = hm(a) + " – " + hm(b)
+  q = m.cur
+  if q = invalid then return
+  m.tTime.text = jhm(q.s) + " – " + jhm(q.e)
   w = textW(m.tTime)
-  m.pBg.translation = [w + 22, 786]
-  m.pFill.translation = [w + 22, 786]
-  m.pFill.width = Int(300 * frac(s))
-  left = b - nowSec()
-  if left < 60 then left = 60
-  m.tLeft.text = dur(left) + " left"
-  m.tLeft.translation = [w + 344, 776]
+  now = nowSec()
+  live = q.s <= now and q.e > now
+  m.pBg.visible = live
+  m.pFill.visible = live
+  x = w + 20
+  if live then
+    m.pBg.translation = [x, 10]
+    m.pFill.translation = [x, 10]
+    f = (now - q.s) / (q.e - q.s)
+    m.pFill.width = Int(280 * f)
+    x = x + 300
+    rest = q.e - now
+    if rest < 60 then rest = 60
+    m.tLeft.text = dur(rest) + " left"
+  else if q.s > now then
+    m.tLeft.text = "Starts in " + dur(q.s - now)
+  else
+    m.tLeft.text = dur(q.e - q.s)
+  end if
+  m.tLeft.translation = [x, 0]
 end sub
 
 sub onApi(e as object)
@@ -418,16 +463,19 @@ sub onApi(e as object)
     t = toStr(gv(r.data, "Overview"))
     id = toStr(gv(r.data, "Id"))
     if id <> "" then m.ov[id] = t
-    if id = m.ovWant then m.tOv.text = t
+    if id = m.ovWant then
+      m.tOv.text = t
+      stackPreview()
+    end if
   end if
 end sub
 
-sub backdrop(s as object)
-  k = toStr(s.sid)
+sub backdrop(q as object)
+  k = toStr(q.sid)
   if k = m.bgKey then return
   m.bgKey = k
   m.bgAlt = ""
-  if not isTrue(s.movie) then m.bgAlt = jfImg(s.id, "Primary", 1280)
+  if not isTrue(q.movie) then m.bgAlt = jfImg(q.id, "Primary", 1280)
   m.bgi = 1 - m.bgi
   nb = m.bg[m.bgi]
   nb.opacity = 0
@@ -440,8 +488,8 @@ sub onBg(e as object)
   i = Val(Mid(po.id, 2))
   if i <> m.bgi then return
   if st = "ready" then
-    tween(po, "opacity", 1.0, 0.45)
-    tween(m.bg[1 - i], "opacity", 0.0, 0.45)
+    tween(po, "opacity", 1.0, 0.5)
+    tween(m.bg[1 - i], "opacity", 0.0, 0.5)
   else if st = "failed" then
     if m.bgAlt <> "" then
       u = m.bgAlt
@@ -456,57 +504,108 @@ end sub
 sub onLogo()
   st = m.logo.loadStatus
   if st = "ready" then
+    if m.cur = invalid then return
+    if toStr(m.cur.sid) <> m.logoFor then return
     bw = m.logo.bitmapWidth
     bh = m.logo.bitmapHeight
     if bw > 0 and bh > 0 then
       sc = 600 / bw
-      if 100 / bh < sc then sc = 100 / bh
+      if 124 / bh < sc then sc = 124 / bh
       m.logo.width = Int(bw * sc)
       m.logo.height = Int(bh * sc)
-      m.logo.translation = [0, 656 - Int(bh * sc)]
       m.logo.visible = true
       m.tTitle.visible = false
+      m.logoOn = true
+      stackPreview()
     end if
   else if st = "failed" then
     m.logo.visible = false
     m.tTitle.visible = true
+    m.logoOn = false
+    stackPreview()
   end if
 end sub
 
-sub layoutBtns()
-  p = m.p
-  x = 0
-  for i = 0 to m.btns.count() - 1
-    o = m.btns[i]
-    w = o.lx + textW(o.l) + 30
-    o.bg.width = w
-    o.ed.width = w
-    o.g.translation = [x, 822]
-    o.g.scaleRotateCenter = [w / 2, 30]
-    x = x + w + 16
-    f = (m.zone = "btns" and m.bi = i)
-    if f then
-      o.bg.blendColor = p.pill
-      o.l.color = p.pillText
-      o.ed.visible = false
-      tween(o.g, "scale", [1.06, 1.06], 0.15)
-    else
-      o.bg.blendColor = p.glass
-      o.l.color = p.text
-      o.ed.visible = true
-      tween(o.g, "scale", [1.0, 1.0], 0.15)
-    end if
-    if o.ic <> invalid then o.ic.blendColor = o.l.color
-  end for
+' ---------- moving around ----------
+sub moveRow(d as integer)
+  n = m.rows.count()
+  if n = 0 then return
+  r = m.r + d
+  if r < 0 then r = 0
+  if r > n - 1 then r = n - 1
+  if r = m.r then return
+  m.r = r
+  m.bi = blockAt(r, m.ft)
+  paintGrid()
 end sub
 
-sub btnAction(k as string)
-  s = m.cur
-  if s = invalid then return
-  if k = "view" then
-    if isTrue(s.movie) then openItem({Id: s.sid, Type: "Movie"}) else openItem({Id: s.sid, Type: "Series"})
-  else if k = "start" then
-    scene().callFunc("push", {view: "VodPlayer", item: s.item, start: 0})
+sub moveBlock(d as integer)
+  o = m.rows[m.r]
+  if o = invalid then return
+  j = m.bi + d
+  if j >= 0 and j < o.blocks.count() then
+    q = o.blocks[j].q
+    ' the next programme starts off the right-hand edge: slide the guide along half an hour
+    if d > 0 and q.s >= m.ws + JT_SPAN() - 1800 and m.ws < ws0() + 86400 then
+      m.ft = q.s
+      shiftWindow(1800)
+      return
+    end if
+    m.bi = j
+    m.ft = q.s
+    if q.s < m.ws then m.ft = m.ws
+    paintGrid()
+    return
+  end if
+  if d > 0 and m.ws < ws0() + 86400 then
+    m.ft = m.ws + JT_SPAN()
+    shiftWindow(1800)
+  else if d < 0 and m.ws > ws0() then
+    m.ft = m.ws - 1
+    shiftWindow(-1800)
+  end if
+end sub
+
+sub shiftWindow(d as integer)
+  m.ws = m.ws + d
+  if m.ws < ws0() then m.ws = ws0()
+  askGrid()
+end sub
+
+' OK: tune in if it's on now, otherwise a menu
+sub pick(menuAlways as boolean)
+  q = curProg()
+  if q = invalid then return
+  now = nowSec()
+  live = q.s <= now and q.e > now
+  if live and not menuAlways then
+    ask({op: "tune", i: m.r})
+    return
+  end if
+  m.menuQ = q
+  items = []
+  if live then items.push({label: "Watch live"})
+  items.push({label: "Watch from the start"})
+  if isTrue(q.movie) then items.push({label: "View film"}) else items.push({label: "View show"})
+  if not live then items.push({label: "Watch this channel now"})
+  m.menuItems = items
+  mn = scene().callFunc("push", {view: "SideMenu", title: q.n, items: items})
+  mn.observeField("chosen", "onMenu")
+end sub
+
+sub onMenu(e as object)
+  i = e.getData()
+  if i < 0 then return
+  l = m.menuItems[i].label
+  q = m.menuQ
+  if l = "Watch live" or l = "Watch this channel now" then
+    ask({op: "tune", i: m.r})
+  else if l = "Watch from the start" then
+    ask({op: "from", i: m.r, idx: q.idx})
+  else if l = "View film" then
+    openItem({Id: q.sid, Type: "Movie"})
+  else if l = "View show" then
+    openItem({Id: q.sid, Type: "Series"})
   end if
 end sub
 
@@ -520,50 +619,33 @@ end sub
 function onKeyEvent(key as string, press as boolean) as boolean
   if not press then return true
   if key = "back" then
-    if m.zone = "btns" then
-      m.zone = "list"
-      paintRows()
-      layoutBtns()
+    ' back to "now" first, then out
+    if m.ws <> ws0() then
+      m.ws = ws0()
+      m.ft = nowSec()
+      askGrid()
     else
       leave()
     end if
     return true
   end if
-  if m.ch.count() = 0 then return true
-  if m.zone = "list" then
-    if key = "up" then
-      moveSel(-1)
-    else if key = "down" then
-      moveSel(1)
-    else if key = "rewind" then
-      moveSel(-5)
-    else if key = "fastforward" then
-      moveSel(5)
-    else if key = "right" then
-      if m.cur <> invalid then
-        m.zone = "btns"
-        m.bi = 0
-        paintRows()
-        layoutBtns()
-      end if
-    else if key = "OK" or key = "play" then
-      ask({op: "tune", i: m.sel})
-    end if
-  else
-    if key = "left" then
-      if m.bi > 0 then
-        m.bi = m.bi - 1
-      else
-        m.zone = "list"
-        paintRows()
-      end if
-      layoutBtns()
-    else if key = "right" then
-      if m.bi < m.btns.count() - 1 then m.bi = m.bi + 1
-      layoutBtns()
-    else if key = "OK" then
-      btnAction(m.btns[m.bi].k)
-    end if
+  if m.rows.count() = 0 then return true
+  if key = "up" then
+    moveRow(-1)
+  else if key = "down" then
+    moveRow(1)
+  else if key = "rewind" then
+    moveRow(-5)
+  else if key = "fastforward" then
+    moveRow(5)
+  else if key = "left" then
+    moveBlock(-1)
+  else if key = "right" then
+    moveBlock(1)
+  else if key = "OK" or key = "play" then
+    pick(false)
+  else if key = "options" then
+    pick(true)
   end if
   return true
 end function

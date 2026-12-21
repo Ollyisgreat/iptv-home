@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Midnight theme home: sliding showcase, then rows of posters (same as the Fire Stick's Midnight home) -->
+<component name="MidHome" extends="Group">
+  <interface>
+    <function name="activate"/>
+    <function name="takeFocus"/>
+    <function name="onReturn"/>
+    <function name="reset"/>
+    <function name="blur"/>
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/common.brs"/>
+  <script type="text/brightscript" uri="pkg:/components/MidHome.brs"/>
+</component>
