@@ -36,7 +36,9 @@ sub init()
   m.has = false
   m.loaded = false
   m.data = invalid
-  m.rot = mkTimer(9, "onRot")
+  m.rot = mkTimer(9, "onRot", true)
+  ' if the library is slow, show what has arrived after a few seconds
+  m.late = mkTimer(6, "onLate")
   m.live = m.global.live
   m.live.observeField("state", "onLive")
   m.top.observeField("focusedChild", "onFocusChg")
@@ -90,13 +92,15 @@ sub load()
   m.loaded = true
   if not jfOn() then
     m.data = {resume: [], next: [], movies: [], shows: [], rec: [], err: "setup"}
-    build()
+    safeBuild()
     return
   end if
   a = acct()
   f = "&Fields=Overview,Genres,ProductionYear,ChildCount,RunTimeTicks,ParentBackdropItemId,OfficialRating,CommunityRating&ImageTypeLimit=1&EnableImageTypes=Primary,Backdrop,Thumb,Logo"
   m.res = {}
   m.want = 5
+  if m.data = invalid then m.msg.text = "Loading your library…"
+  restart(m.late)
   jf("resume", "/Users/" + a.uid + "/Items/Resume?Limit=16&IncludeItemTypes=Movie,Episode&MediaTypes=Video" + f)
   jf("next", "/Shows/NextUp?UserId=" + a.uid + "&Limit=16" + f)
   jf("movies", "/Users/" + a.uid + "/Items/Latest?IncludeItemTypes=Movie&Limit=20" + f)
@@ -113,6 +117,15 @@ sub onApi(e as object)
   m.res[r.kind] = {ok: r.ok, items: d, code: r.code}
   m.want = m.want - 1
   if m.want > 0 then return
+  m.late.control = "stop"
+  useRes()
+end sub
+
+sub onLate()
+  if m.want > 0 and m.data = invalid then useRes()
+end sub
+
+sub useRes()
   out = {err: ""}
   failed = 0
   auth = false
@@ -132,11 +145,22 @@ sub onApi(e as object)
     scene().callFunc("counts", {conn: "ok"})
   end if
   m.data = out
-  build()
+  safeBuild()
+end sub
+
+' anything going wrong shows on screen instead of leaving the page empty
+sub safeBuild()
+  try
+    m.msg.text = ""
+    build()
+  catch e
+    m.msg.text = "Home couldn't load: " + toStr(e.message) + " (line " + toStr(e.backtrace[0].line_number) + ")"
+    print "MidHome build error: "; e.message
+  end try
 end sub
 
 sub onLive()
-  if m.top.visible and m.data <> invalid then build()
+  if m.top.visible and m.data <> invalid then safeBuild()
 end sub
 
 ' ---------- build ----------
@@ -313,7 +337,8 @@ sub buildSlides()
     rbox(g, 0, 0, 1388, 500, 29, "0x121A38FF")
     if not isTrue(c.demo) then
       bp = mpic(g, 0, 0, 1388, 500)
-      setImg(bp, "s" + i.ToStr(), c.wide)
+      bp.id = "s" + i.ToStr()
+      c.bp = bp
     end if
     sh = pic(g, 0, 0, 1388, 500, "scaleToFill")
     sh.uri = "pkg:/images/md_slshade.png"
@@ -321,13 +346,16 @@ sub buildSlides()
     if not isTrue(c.demo) then
       rbox(g, 56, 152, 200, 300, 14, "0x161E3CFF")
       pp = mpic(g, 56, 152, 200, 300)
-      setImg(pp, "p" + i.ToStr(), c.tall)
+      pp.id = "p" + i.ToStr()
+      c.pp = pp
       tx = 298
     end if
     tg = grp(g, tx, 0)
     b = mkInfo(tg, 452, 940, true)
     setInfo(b, c)
     g.opacity = 0.4
+    g.visible = false
+    c.imgOn = false
     m.slideN.push(g)
   end for
   m.dots.removeChildrenIndex(m.dots.getChildCount(), 0)
@@ -337,6 +365,14 @@ sub buildSlides()
       m.dotN.push(rbox(m.dots, i * 52, 0, 44, 5, 3, "0x28325AFF"))
     end for
   end if
+end sub
+
+sub slideImgs(i as integer)
+  c = m.slides[i]
+  if isTrue(c.imgOn) then return
+  c.imgOn = true
+  if c.bp <> invalid then setImg(c.bp, c.bp.id, c.wide)
+  if c.pp <> invalid then setImg(c.pp, c.pp.id, c.tall)
 end sub
 
 sub setImg(po as object, id as string, list as dynamic)
@@ -577,7 +613,12 @@ end function
 ' ---------- painting ----------
 sub paint()
   deep = m.cur > 0
-  for i = 0 to m.slideN.count() - 1
+  ' only the slides beside the one showing are drawn (big masked pictures are heavy on a Roku)
+  n = m.slideN.count()
+  for i = 0 to n - 1
+    near = (i = m.slide) or (i = (m.slide + 1) mod n) or (i = (m.slide + n - 1) mod n)
+    m.slideN[i].visible = near
+    if near then slideImgs(i)
     if i = m.slide then tween(m.slideN[i], "opacity", 1.0, 0.4) else tween(m.slideN[i], "opacity", 0.4, 0.4)
   end for
   for i = 0 to m.dotN.count() - 1
