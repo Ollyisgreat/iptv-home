@@ -2,6 +2,14 @@
 ' the top bar lives in MainScene; this page draws the sliding showcase and the rows under it.
 ' Moving down into the rows swaps the showcase for the details of the poster you're on.
 sub init()
+  try
+    setup()
+  catch e
+    m.global.bootErr = "MidHome init: " + errText(e)
+  end try
+end sub
+
+sub setup()
   m.blocks = []
   m.alts = {}
   ' faded backdrop behind the details panel (only while you're in the rows)
@@ -46,8 +54,12 @@ end sub
 
 ' ---------- page interface ----------
 function activate(p as dynamic) as dynamic
-  if not m.loaded or isTrue(gv(p, "force")) then load()
-  restart(m.rot)
+  try
+    if not m.loaded or isTrue(gv(p, "force")) then load()
+    restart(m.rot)
+  catch e
+    m.global.bootErr = "MidHome start: " + errText(e)
+  end try
   return invalid
 end function
 
@@ -154,7 +166,7 @@ sub safeBuild()
     m.msg.text = ""
     build()
   catch e
-    m.msg.text = "Home couldn't load: " + toStr(e.message) + " (line " + toStr(e.backtrace[0].line_number) + ")"
+    m.msg.text = "Home couldn't load: " + errText(e)
     print "MidHome build error: "; e.message
   end try
 end sub

@@ -382,6 +382,18 @@ sub twTick()
   if keep.count() = 0 then m.twT.control = "stop"
 end sub
 
+' a caught error as one line: message, then where it happened
+function errText(e as dynamic) as string
+  s = toStr(gv(e, "message"))
+  bt = gv(e, "backtrace")
+  if type(bt) = "roArray" then
+    for each f in bt
+      s = s + " | " + toStr(gv(f, "function")) + ":" + toStr(gv(f, "line_number"))
+    end for
+  end if
+  return s
+end function
+
 ' ---------- settings ----------
 function cfg() as object
   return m.global.cfg

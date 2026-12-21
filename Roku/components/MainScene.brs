@@ -12,7 +12,7 @@ sub init()
   vbg = CreateObject("roSGNode", "Rectangle")
   vbg.color = "0x000000FF"
   vbg.visible = false
-  m.global.addFields({cfg: c, devId: CreateObject("roDeviceInfo").GetChannelClientId(), theme: th, alt: {}, imgv: "", vid: v, live: live, playingId: "", guideCat: "", vbg: vbg, epgCache: {}})
+  m.global.addFields({cfg: c, devId: CreateObject("roDeviceInfo").GetChannelClientId(), theme: th, alt: {}, imgv: "", vid: v, live: live, playingId: "", guideCat: "", vbg: vbg, epgCache: {}, bootErr: ""})
   ' start the Jelly TV worker only once the settings it reads are there
   jt = CreateObject("roSGNode", "JtvTask")
   m.global.addFields({jtv: jt})
@@ -36,9 +36,39 @@ sub init()
   m.exitAt = -100000
   m.conn = ""
   m.cnt = invalid
-  build()
+  safeStart()
   live.callFunc("load", {})
   if not jfOn() then autoSignIn()
+end sub
+
+' if the Midnight look fails to start on this Roku, open in the classic look and say why on screen
+sub safeStart()
+  try
+    build()
+  catch e
+    m.global.bootErr = m.global.bootErr + " / Start: " + errText(e)
+  end try
+  if m.global.bootErr = "" then return
+  err = m.global.bootErr
+  print "TV Home start error: "; err
+  m.global.unobserveField("theme")
+  m.global.theme = "dark"
+  m.global.bootErr = ""
+  try
+    build()
+  catch e2
+    err = err + " / classic: " + errText(e2)
+  end try
+  m.global.observeField("theme", "onTheme")
+  m.errL = lbl(m.top, 60, 1000, "Error (send this to Claude): " + err, 22, "r", "0xFF6B6BFF", 1800)
+  m.errL.wrap = true
+  m.errL.maxLines = 3
+  m.errT = mkTimer(60, "hideErr")
+  m.errT.control = "start"
+end sub
+
+sub hideErr()
+  if m.errL <> invalid then m.errL.visible = false
 end sub
 
 ' the built-in Jellyfin account (signed in automatically on first launch)
