@@ -54,6 +54,7 @@ end sub
 
 ' ---------- page interface ----------
 function activate(p as dynamic) as dynamic
+  mark("home load")
   try
     if not m.loaded or isTrue(gv(p, "force")) then load()
     restart(m.rot)

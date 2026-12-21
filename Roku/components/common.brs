@@ -382,6 +382,15 @@ sub twTick()
   if keep.count() = 0 then m.twT.control = "stop"
 end sub
 
+' startup checkpoints for the Midnight look: if a launch never gets past one,
+' the next launch opens in the classic look and says where it stopped
+sub mark(s as string)
+  if m.global.theme <> "midnight" then return
+  sec = CreateObject("roRegistrySection", "tvhome")
+  sec.Write("midBoot1", s)
+  sec.Flush()
+end sub
+
 ' a caught error as one line: message, then where it happened
 function errText(e as dynamic) as string
   s = toStr(gv(e, "message"))

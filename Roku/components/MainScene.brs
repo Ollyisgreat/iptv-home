@@ -2,6 +2,13 @@ sub init()
   c = loadCfg()
   th = toStr(c.theme)
   if th <> "light" and th <> "dark" and th <> "glass" then th = "midnight"
+  ' the Midnight look froze on an earlier launch: use the classic look and say where
+  sec = CreateObject("roRegistrySection", "tvhome")
+  m.froze = ""
+  if th = "midnight" and sec.Exists("midBoot1") then
+    m.froze = sec.Read("midBoot1")
+    th = "dark"
+  end if
   v = CreateObject("roSGNode", "Video")
   v.width = 1920
   v.height = 1080
@@ -36,9 +43,16 @@ sub init()
   m.exitAt = -100000
   m.conn = ""
   m.cnt = invalid
+  mark("start")
   safeStart()
+  m.bootT = mkTimer(4, "bootOk")
+  m.bootT.control = "start"
+  if m.froze <> "" then showErr("The new look froze last time at '" + m.froze + "', so TV Home opened in the classic look. Send this to Claude.")
+  mark("channels")
   live.callFunc("load", {})
+  mark("sign in")
   if not jfOn() then autoSignIn()
+  mark("init done (first frame)")
 end sub
 
 ' if the Midnight look fails to start on this Roku, open in the classic look and say why on screen
@@ -60,7 +74,19 @@ sub safeStart()
     err = err + " / classic: " + errText(e2)
   end try
   m.global.observeField("theme", "onTheme")
-  m.errL = lbl(m.top, 60, 1000, "Error (send this to Claude): " + err, 22, "r", "0xFF6B6BFF", 1800)
+  showErr("Error (send this to Claude): " + err)
+end sub
+
+' the first screen has been up for a few seconds: this launch didn't freeze
+sub bootOk()
+  if m.global.theme <> "midnight" then return
+  sec = CreateObject("roRegistrySection", "tvhome")
+  sec.Delete("midBoot1")
+  sec.Flush()
+end sub
+
+sub showErr(err as string)
+  m.errL = lbl(m.top, 60, 990, err, 22, "r", "0xFF6B6BFF", 1800)
   m.errL.wrap = true
   m.errL.maxLines = 3
   m.errT = mkTimer(60, "hideErr")
@@ -122,7 +148,9 @@ sub build()
   m.amb.opacity = 0
   m.pages = {}
   m.pageG = grp(m.ui)
+  mark("pages")
   for each k in PAGE_IDS()
+    mark("making " + k)
     if k = "explore" and isTrue(p.mid) then
       pg = CreateObject("roSGNode", "MidHome")
     else if k = "explore" then
@@ -133,17 +161,23 @@ sub build()
       pg = CreateObject("roSGNode", "LibPage")
       pg.section = k
     end if
+    mark("made " + k)
     pg.visible = false
     ' the Midnight top bar is shorter, so the other pages sit higher
     if isTrue(p.mid) and k <> "explore" then pg.translation = [-30, -104]
     m.pageG.appendChild(pg)
     m.pages[k] = pg
   end for
+  mark("top bar")
   buildHeader()
+  mark("home page")
   m.hz = "tabs"
   m.hi = 0
+  mark("show home")
   showPage(m.curTab, false)
+  mark("focus")
   focusHeader("tabs", tabIndex(m.curTab))
+  mark("built")
 end sub
 
 ' the pages that live under a tab (the rest open on top)
