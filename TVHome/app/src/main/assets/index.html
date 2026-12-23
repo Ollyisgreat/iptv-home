@@ -1522,7 +1522,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV11</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV12</small></h2>
       <h3>App</h3>
       <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
       <div class="status" id="uStatus"></div>
@@ -1787,6 +1787,8 @@ if(NP)document.documentElement.classList.add('native');
 /* the tablet APK (or ?tablet in a browser) gets the touch layout */
 const TABLET=(()=>{try{return !!((BRIDGE&&BRIDGE.formFactor&&BRIDGE.formFactor()==='tablet')||/[?&#]tablet\b/.test(location.href))}catch(e){return false}})();
 if(TABLET)document.documentElement.classList.add('tablet');
+// the copy for other people: no secret account
+const SHARED=(()=>{try{return !!(BRIDGE&&BRIDGE.formFactor&&BRIDGE.formFactor()==='share')}catch(e){return false}})();
 
 /* ---------- scale the 1920x1080 stage to the screen ---------- */
 /* Scale from the real screen width (TVs are 16:9). Ignoring height means the
@@ -4779,6 +4781,7 @@ setInterval(()=>{
 const mainAcct=()=>secretOn?secretOn.main:{server:S.server,user:S.user,token:S.token,userId:S.userId};
 let secretSeq=[],secretTok=null,secretBusy=false;
 function secretKey(k){
+  if(SHARED)return;
   const d={ArrowUp:'up',ArrowDown:'down'}[k];
   if(!d){if(/^Arrow/.test(k))secretSeq=[];return}
   const now=Date.now();
@@ -4866,7 +4869,7 @@ function updClick(){
   if(UPD.st==='busy')return;
   updCheck(false);
 }
-const APP_VER='KryptonV11';   // the version name people see (Settings + updates)
+const APP_VER='KryptonV12';   // the version name people see (Settings + updates)
 window.__upd=o=>{
   if(o.st==='check'){
     const mine=o.mine||updMine();

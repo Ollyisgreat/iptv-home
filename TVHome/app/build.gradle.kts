@@ -14,8 +14,8 @@ android {
         applicationId = "com.tvhome.launcher"
         minSdk = 22          // Fire OS 5 and newer
         targetSdk = 34
-        versionCode = 67
-        versionName = "KryptonV11"
+        versionCode = 68
+        versionName = "KryptonV12"
     }
 
     buildFeatures { buildConfig = true }
@@ -29,6 +29,10 @@ android {
         create("tablet") {
             dimension = "device"
             applicationId = "com.tvhome.tablet"
+        }
+        // the Fire TV app to give to other people: no secret account code in Settings
+        create("share") {
+            dimension = "device"
         }
     }
 

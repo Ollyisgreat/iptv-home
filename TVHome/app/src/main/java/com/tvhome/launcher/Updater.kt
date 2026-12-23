@@ -22,7 +22,11 @@ import java.net.URL
  */
 class Updater(private val act: Activity, private val js: (String) -> Unit) {
     private val base = "https://github.com/Ollyisgreat/iptv-home/releases/latest/download/"
-    private val apkName = if (BuildConfig.FLAVOR == "tablet") "TVHome-Tablet.apk" else "TVHome.apk"
+    private val apkName = when (BuildConfig.FLAVOR) {
+        "tablet" -> "TVHome-Tablet.apk"
+        "share" -> "TVHome-Share.apk"   // a shared copy only ever updates to the shared build
+        else -> "TVHome.apk"
+    }
     private val action = act.packageName + ".UPDATE_STATUS"
     @Volatile private var busy = false
 

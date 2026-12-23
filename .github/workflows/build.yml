@@ -23,9 +23,10 @@ jobs:
         working-directory: TVHome
         run: |
           chmod +x gradlew
-          ./gradlew assembleTvDebug assembleTabletDebug --no-daemon
+          ./gradlew assembleTvDebug assembleTabletDebug assembleShareDebug --no-daemon
           cp app/build/outputs/apk/tv/debug/app-tv-debug.apk ../TVHome.apk
           cp app/build/outputs/apk/tablet/debug/app-tablet-debug.apk ../TVHome-Tablet.apk
+          cp app/build/outputs/apk/share/debug/app-share-debug.apk ../TVHome-Share.apk
           code=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
           name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           echo "{\"code\":$code,\"name\":\"$name\"}" > ../version.json
@@ -50,10 +51,12 @@ jobs:
             - TVHome.apk: Fire TV app
             - TVHome-Tablet.apk: tablet app (touch screen)
             - TVHome-Roku.zip: Roku app (upload in the Roku developer installer)
+            - TVHome-Share.apk: the Fire TV app for other people (no secret account)
           prerelease: false
           make_latest: true
           files: |
             TVHome.apk
             TVHome-Tablet.apk
             TVHome-Roku.zip
+            TVHome-Share.apk
             version.json
