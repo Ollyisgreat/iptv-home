@@ -1522,7 +1522,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV12</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV13</small></h2>
       <h3>App</h3>
       <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
       <div class="status" id="uStatus"></div>
@@ -4869,7 +4869,7 @@ function updClick(){
   if(UPD.st==='busy')return;
   updCheck(false);
 }
-const APP_VER='KryptonV12';   // the version name people see (Settings + updates)
+const APP_VER='KryptonV13';   // the version name people see (Settings + updates)
 window.__upd=o=>{
   if(o.st==='check'){
     const mine=o.mine||updMine();
@@ -7388,12 +7388,26 @@ setInterval(()=>{
 },1000);
 setTimeout(()=>{const r0=window.__refit;window.__refit=()=>{if(r0)r0();if(PIP.on)pipPlace()}},0);
 
+/* ---------- the shared copy signs itself in on first launch ---------- */
+const SHARE_JF={server:'https://ollyisgreat.eros.bysh.me/jellyfin',user:'Parents',pw:'12345'};
+const SHARE_IP={server:'http://cf.2connectcdn.live',user:'e9229af210b7',pass:'83d34d2bc2'};
+async function shareSetup(){
+  if(!SHARED)return;
+  if(!S.token&&!S.shareJf){
+    try{await login(SHARE_JF.server,SHARE_JF.user,SHARE_JF.pw);S.shareJf=1;saveS();setConn('ok');jfSwitched()}catch(e){}
+  }
+  if(!IP.user&&!S.shareIp){
+    try{await xLogin(SHARE_IP.server,SHARE_IP.user,SHARE_IP.pass);S.shareIp=1;saveS();renderLiveStrip();LIVE.load().catch(()=>{})}catch(e){Object.assign(IP,{server:'',user:'',pass:'',ok:false});saveIP()}
+  }
+}
+
 /* ---------- go ---------- */
 renderDock();
 load('explore',{focusRow:true}).then(()=>{if(GL.on)glassApply();if(homeOn())return;if(!document.activeElement||document.activeElement===document.body){const c=$('[data-card="0"]');if(c)focusEl(c)}});
 showHome();
 loadCounts();
 if(ipOn())setTimeout(()=>LIVE.load().catch(()=>{}),1500);
+shareSetup();
 setInterval(()=>{if(topLayer().id==='stage')load(tab)},10*60*1000);
 window.__refit=()=>{if(G.pv&&LP.ch&&G.open&&!$('#live').classList.contains('open'))P.rect($('#gHole'))};
 })();
