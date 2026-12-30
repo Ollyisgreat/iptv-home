@@ -756,6 +756,72 @@ html.vid #mid{visibility:hidden;opacity:0!important;transform:translateX(-4000px
 .mdch.on{background:#4f7cff;border-color:transparent;transform:scale(1.07);box-shadow:0 0 0 4px #fff,0 20px 40px rgba(0,0,0,.5)}
 .mdch.on small{color:#dfe6ff}
 .mdch.on svg{stroke:#fff}
+/* ---------- flights ---------- */
+.flmap{position:absolute;inset:0;overflow:hidden;background:#141518}
+.flmap .tiles{position:absolute;left:0;top:0}
+.flmap .tiles img{position:absolute;width:256px;height:256px;max-width:none}
+.flmap canvas{position:absolute;left:0;top:0}
+.flsvg{display:block;fill:currentColor}
+#mnFl{opacity:0;transition:opacity .5s;background:none}
+#mnFl.on{opacity:.9}
+#mnHero.flh .mnpost{background:#141a2e}
+.lt.flt{width:360px}
+.lt.flt .lg{display:flex;align-items:center;justify-content:center;width:64px}
+.lt.flt .flsvg{width:46px;height:46px}
+.lt.flmt{position:relative;padding:0;overflow:hidden;width:360px;background:#141518}
+.lt.flmt .fltag{position:absolute;left:10px;bottom:10px;background:rgba(5,7,15,.8);color:#fff;padding:5px 12px;border-radius:10px;font-size:17px;font-weight:600}
+.lt.flmt:focus{background:#141518}
+.mdfl{flex:none;width:330px;height:200px;border-radius:18px;background:#111733;border:1.5px solid rgba(140,160,255,.14);padding:18px 20px;position:relative;overflow:hidden;transition:transform .2s,background .2s,box-shadow .2s}
+.mdfl.map{width:400px;padding:0}
+.mdfl .fltag{position:absolute;left:12px;bottom:12px;background:rgba(5,7,15,.8);padding:6px 12px;border-radius:10px;font-size:17px;font-weight:600}
+.mdfl .flt{display:flex;align-items:center;gap:10px}
+.mdfl .flt .flsvg{width:30px;height:30px;flex:none}
+.mdfl .flt b{font-size:22px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdfl .flt em{font-style:normal;font-size:17px;color:#8d96b8}
+.mdfl .flr{font-size:34px;font-weight:800;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdfl .fls{font-size:17px;color:#b9c1e0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdfl .flm{position:absolute;left:20px;right:20px;bottom:16px;font-size:17px;color:#8d96b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdfl.on{background:#4f7cff;border-color:transparent;transform:scale(1.07);box-shadow:0 0 0 4px #fff,0 20px 40px rgba(0,0,0,.5)}
+.mdfl.on .fls,.mdfl.on .flm,.mdfl.on em{color:#dfe6ff}
+.mdfl.map.on{background:#111733}
+#flights{background:#05070f;-webkit-backdrop-filter:none;backdrop-filter:none;overflow:hidden;color:#fff;font-family:Inter,"Helvetica Neue",Roboto,system-ui,sans-serif}
+#flights .flshade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(5,7,15,.8),rgba(5,7,15,0) 36%),linear-gradient(0deg,rgba(5,7,15,.85),rgba(5,7,15,0) 34%)}
+#flights .flhd{position:absolute;left:60px;top:44px}
+#flights .mnkick{font-size:18px;letter-spacing:3px;text-transform:uppercase;color:#8fa8ff;font-weight:700}
+#flH{font-size:54px;font-weight:800;margin-top:6px;letter-spacing:-.5px}
+#flSum{font-size:21px;color:#b9c1e0;margin-top:6px}
+#flights .fltabs{display:flex;gap:10px;margin-top:18px}
+#flights .fltabs span{padding:9px 22px;border-radius:999px;background:rgba(120,140,255,.14);font-size:19px;font-weight:600;color:#b9c1e0}
+#flights .fltabs span.on{background:#4f7cff;color:#fff}
+#flights .flleg{display:flex;gap:16px;margin-top:16px;font-size:15px;color:#8d96b8}
+#flights .flleg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+#flSide{position:absolute;right:40px;top:40px;bottom:40px;width:500px;background:rgba(10,13,26,.9);border:1.5px solid rgba(140,160,255,.14);border-radius:24px;padding:22px 18px;overflow:hidden}
+#flSide h4{margin:0 10px 12px;font-size:17px;letter-spacing:2px;text-transform:uppercase;color:#8d96b8}
+.flrow{display:flex;align-items:center;gap:14px;padding:10px 12px;border-radius:14px}
+.flrow.on{background:#4f7cff}
+.flrow .flsvg{width:28px;height:28px;flex:none}
+.flrow .a{flex:1;min-width:0}.flrow b{font-size:21px;display:block}
+.flrow small{display:block;font-size:16px;color:#8d96b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flrow .x{text-align:right;font-size:16px;color:#b9c1e0;white-space:nowrap}.flrow .x b{font-size:19px}
+.flrow.on small,.flrow.on .x{color:#dfe6ff}
+.flnone{padding:10px;font-size:19px;color:#8d96b8}
+#flSel{position:absolute;left:60px;bottom:90px;width:880px;background:rgba(10,13,26,.92);border:1.5px solid rgba(140,160,255,.16);border-radius:24px;padding:24px 28px;display:flex;gap:26px}
+#flSel .ph{position:relative;width:250px;height:166px;border-radius:14px;background:linear-gradient(135deg,#1b2340,#28305a);flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#flSel .ph .flsvg{width:70px;height:70px}
+#flSel .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#flSel .bd{min-width:0}
+#flSel .t{font-size:40px;font-weight:800;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#flSel .s{font-size:20px;color:#b9c1e0;margin-top:4px}
+#flSel .ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#flSel .ch span{background:rgba(120,140,255,.14);padding:6px 14px;border-radius:999px;font-size:18px;font-weight:600}
+#flHint{position:absolute;left:60px;bottom:38px;font-size:18px;color:#8d96b8}
+#flHint b{color:#fff;font-weight:600}
+#flights .flcred{position:absolute;right:46px;bottom:12px;font-size:12px;color:#6f7aa3}
+#flights .flclk{position:absolute;left:60px;top:8px;font-size:0}
+.flbig{font-size:64px;font-weight:800;margin:6px 10px 2px}
+.flbigs{font-size:18px;color:#8d96b8;margin:0 10px 22px}
+.flreg{display:flex;align-items:center;gap:12px;padding:9px 10px;font-size:20px}
+.flreg span{width:210px}.flreg i{height:12px;border-radius:6px;background:#4f7cff;display:block}.flreg b{margin-left:auto}
 #mid .mdapp.app{flex:none;width:220px;height:124px;border-radius:22px;transform:none}
 .mdapp.on{transform:scale(1.1)!important;box-shadow:0 0 0 4px #fff,0 18px 35px rgba(0,0,0,.5);z-index:2}
 .mdapp.add{flex:none;width:220px;height:124px;border-radius:22px;border:3px dashed #3a4576;display:grid;place-items:center;transition:transform .2s}
@@ -1394,7 +1460,7 @@ html.tablet.tbhome #tabhome{display:block}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="jfg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#AA5CC3"/><stop offset="1" stop-color="#00A4DC"/></linearGradient></defs></svg>
 <div id="stage">
   <div id="ambient"></div>
-  <div id="mnBg"><i></i><i></i></div>
+  <div id="mnBg"><i></i><i></i><div id="mnFl" class="flmap"><div class="tiles"></div><canvas></canvas></div></div>
   <header>
     <div>
       <h1 id="greet">For you</h1>
@@ -1528,7 +1594,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV15</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV16</small></h2>
       <h3>App</h3>
       <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
       <div class="status" id="uStatus"></div>
@@ -1606,6 +1672,15 @@ html.tablet.tbhome #tabhome{display:block}
       <input class="in" data-f id="nfRegion" maxlength="2" autocapitalize="characters" style="width:160px">
       <div class="btns" style="margin-top:16px"><button class="btn" data-f id="nfTest">Check Netflix</button></div>
       <div class="status" id="nfStatus"></div>
+      <h3>Flight tracker</h3>
+      <div class="seg" id="sFl">
+        <button class="btn" data-f data-flon="1">Show flights</button>
+        <button class="btn" data-f data-flon="0">Hide flights everywhere</button>
+      </div>
+      <label class="f">Your area: a town or postcode (leave empty to work it out from your internet)</label>
+      <input class="in" data-f id="flPlace" placeholder="e.g. Guildford or GU1" autocapitalize="words">
+      <div class="btns" style="margin-top:16px"><button class="btn" data-f id="flSet">Set area</button></div>
+      <div class="status" id="flStatus"></div>
       <h3 class="tvonly">Appearance</h3>
       <div class="seg tvonly" id="sTheme">
         <button class="btn" data-f data-theme="light">Light</button>
@@ -1654,6 +1729,19 @@ html.tablet.tbhome #tabhome{display:block}
   <div class="layer" id="art">
     <div class="arthd"><div class="artl"><div class="artk">Artwork</div><div class="artt" id="artT"></div></div><div class="arttabs" id="artTabs"></div></div>
     <div class="artgrid" id="artGrid" data-scroll="y" data-pad="90"></div>
+  </div>
+
+  <!-- live flights: full-screen tracker -->
+  <div class="layer" id="flights">
+    <div class="flmap" id="flMap"><div class="tiles"></div><canvas></canvas></div>
+    <div class="flshade"></div>
+    <div class="flhd"><div class="mnkick">Live flights</div><div id="flH"></div><div id="flSum"></div>
+      <div class="fltabs"><span data-v="near">Near me</span><span data-v="world">World</span></div>
+      <div class="flleg"><span><i style="background:#34d399"></i>Under 2,000 ft</span><span><i style="background:#a3e635"></i>10,000</span><span><i style="background:#facc15"></i>20,000</span><span><i style="background:#fb923c"></i>30,000</span><span><i style="background:#f472b6"></i>Above 30,000 ft</span></div></div>
+    <div id="flSide"></div>
+    <div id="flSel"></div>
+    <div id="flHint"></div>
+    <div class="flcred">Map © Esri · adsb.lol · adsbdb · OpenSky Network</div>
   </div>
 
   <!-- search Movies or Shows: on-screen keyboard, results narrow with every letter -->
@@ -2860,6 +2948,7 @@ document.addEventListener('focusin',e=>{
   const c=el.closest('[data-card]');
   if(c){lastCard=+c.dataset.card;const card=cards[+c.dataset.card];const a=$('#ambient');if(card&&!card.demo)a.style.backgroundImage=`url("${(card.wide||[])[0]}")`;if(S.theme==='midnight')mnShow(card)}
   if(el.dataset.lt)lastLive=el.dataset.lt;
+  if(el.dataset.fl!=null&&S.theme==='midnight'&&el.closest('#lrow'))flHero(el.dataset.fl);
   if(el.closest('#lib')){
     if(el.dataset.cw!=null){lastCw=+el.dataset.cw;libHero(tab,lastCw)}
     const it=libItem(el);if(it){const u=imgUrl(it.Type==='Episode'?(it.ParentBackdropItemId||it.SeriesId):it.Id,'Backdrop',1400);$('#ambient').style.backgroundImage=`url("${u}")`;if(S.theme==='midnight')mnBg(u)}
@@ -3054,6 +3143,7 @@ document.addEventListener('click',e=>{
   if(el.dataset.tab){load(el.dataset.tab);return}
   if(el.id==='btnJtv'){openJtv();return}
   if(el.id==='btnGuide'||el.dataset.guide!=null){openGuide();return}
+  if(el.dataset.fl!=null){openFlights(el.dataset.fl);return}
   if(el.dataset.lt&&el.dataset.lt[0]==='t'){openTeamTile(el);return}
   if(el.dataset.lt){playLiveTile(el);return}
   if(el.id==='btnSettings'){openSettings();return}
@@ -3311,18 +3401,19 @@ function liveTile(c,kind){
   return `<button class="lt" data-f data-lt="${kind}:${c.id}" data-epg="${c.id}"><span class="lg">${logoImg(c)}</span><span class="li"><span class="ln">${esc(c.n)}</span><span class="nw"></span><i class="bar"><b></b></i></span></button>`;
 }
 function renderLiveStrip(){
-  const on=tab==='explore'&&(ipOn()||favTeams().length>0);
+  const on=tab==='explore'&&(ipOn()||favTeams().length>0||flOn());
   $('#stage').classList.toggle('withLive',on);
   const row=$('#lrow');
   const had=document.activeElement&&document.activeElement.closest('#lrow')?lastLive:'';
   unobserveIn(row);
   if(!on){row.innerHTML='';return}
   const grp=(name,list,kind)=>list.length?`<div class="lgrp"><div class="lgl">${name}</div><div class="lgt">${list.map(c=>liveTile(c,kind)).join('')}</div></div>`:'';
-  let h=favTeams().length?`<div class="lgrp"><div class="lgl">★ Your teams</div><div class="lgt">${favTeams().map(teamTile).join('')}</div></div>`:'';
+  let h=flStripHTML()+(favTeams().length?`<div class="lgrp"><div class="lgl">★ Your teams</div><div class="lgt">${favTeams().map(teamTile).join('')}</div></div>`:'');
   if(favTeams().length)ftRefresh();
   if(ipOn())h+=grp('Recently watched',recents().slice(0,12),'r')+grp('Favourites',favs(),'f');
   if(ipOn())h+=`<div class="lgrp"><div class="lgl">${h?'':'Live TV'}</div><div class="lgt"><button class="lt go" data-f data-guide><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M8 2.5l4 3.5 4-3.5M7 11h6M7 14.5h9"/></svg><span class="li"><span class="ln">IPTV Guide</span><small>${h?'All categories &amp; channels':'Channels you watch and ★ favourite appear here'}</small></span></button></div></div>`;
   row.innerHTML=h;observeIn(row);
+  if(flOn()){requestAnimationFrame(flStripMap);flLoad()}
   if(had){focusEl($(`[data-lt="${had}"]`)||$('#lrow [data-f]'))}
 }
 function lastLiveEl(){return (lastLive&&$(`#lrow [data-lt="${lastLive}"]`))||$('#lrow [data-f]')}
@@ -4944,6 +5035,8 @@ function openSettings(section){
   $('#nfTmdb').value=NF.tmdb;$('#nfWm').value=NF.wm;$('#nfRegion').value=NF.region;$('#nfStatus').textContent='';
   $('#iServer').value=IP.server;$('#iUser').value=IP.user;$('#iPass').value='';$('#iPass').placeholder=IP.pass?'(saved)':'';$('#iUA').value=IP.ua||'';
   setIStatus();
+  $('#flPlace').value=S.flLoc?S.flLoc.name:'';
+  {const st=$('#flStatus');st.className='status';st.textContent=S.flLoc?'':FL.loc&&FL.loc.auto?`Using your internet connection: ${FL.loc.name||'found'}`:''}
   syncSettings();$('#settings').classList.add('open');updCheck(true);
   if(section==='iptv'){const el=$('#iServer');$('#settings .sheet').scrollTop=0;focusEl(el)}
   else{$('#settings .sheet').scrollTop=0;focusEl($('#sUpdate'))}   // always open at the top
@@ -4958,6 +5051,7 @@ function setIStatus(t,c){
 }
 function syncSettings(){
   $$('[data-mode]').forEach(b=>b.classList.toggle('sel',b.dataset.mode===S.mode));
+  $$('[data-flon]').forEach(b=>b.classList.toggle('sel',b.dataset.flon===(flOn()?'1':'0')));
   $$('[data-fx]').forEach(b=>b.classList.toggle('sel',b.dataset.fx===fxMode()));
   $$('[data-lm]').forEach(b=>b.classList.toggle('sel',(b.dataset.lm==='1')===(S.liveMatches!==false)));
   $$('[data-theme]').forEach(b=>b.classList.toggle('sel',b.dataset.theme===S.theme));
@@ -4988,7 +5082,7 @@ function updClick(){
   if(UPD.st==='busy')return;
   updCheck(false);
 }
-const APP_VER='KryptonV15';   // the version name people see (Settings + updates)
+const APP_VER='KryptonV16';   // the version name people see (Settings + updates)
 window.__upd=o=>{
   if(o.st==='check'){
     const mine=o.mine||updMine();
@@ -5018,6 +5112,20 @@ function closeSettings(){
 $('#settings').addEventListener('click',async e=>{
   const el=e.target.closest('[data-f]');if(!el)return;e.stopPropagation();
   if(el.dataset.mode){S.mode=el.dataset.mode;saveS();syncSettings();return}
+  if(el.dataset.flon){S.flOff=el.dataset.flon==='0';saveS();syncSettings();if(flOn())flLoad(true);if(tab==='explore')renderLiveStrip();MD.rows=[];return}
+  if(el.id==='flSet'){
+    const q=$('#flPlace').value.trim(),st=$('#flStatus');
+    const reset=()=>{FL.near=[];FL.t=0;FL.trail.clear();FL.loc=null;flLoad(true)};
+    if(!q){S.flLoc=null;saveS();store.set('flAuto',null);reset();st.className='status ok';st.textContent='Working out your area from your internet connection';return}
+    st.className='status';st.textContent='Looking it up…';
+    try{
+      const j=await getJSON('https://nominatim.openstreetmap.org/search?'+qs({format:'json',limit:1,q}),{},12000),p=j&&j[0];
+      if(!p)throw new Error('not found');
+      S.flLoc={lat:+p.lat,lon:+p.lon,name:q};saveS();reset();
+      st.className='status ok';st.textContent='Flights around '+String(p.display_name||q).split(',').slice(0,3).join(',');
+    }catch(e){st.className='status err';st.textContent='Couldn\'t find that place'}
+    return;
+  }
   if(el.dataset.theme){S.theme=el.dataset.theme;document.documentElement.dataset.theme=S.theme;saveS();syncSettings();hideTypo();hideGlass();hideMid();hideBento();if(ovTheme())TY.ret=true;if(cards.length)renderRow();return}
   if(el.dataset.br!=null){S.maxBr=+el.dataset.br;saveS();syncSettings();return}
   if(el.dataset.fmt){IP.fmt=el.dataset.fmt;saveIP();syncSettings();return}
@@ -5732,6 +5840,7 @@ function typoItems(){
   if(S.token)add('Jelly TV','jtv',{},['#30d158','#a6f0b8']);
   if(ipOn())add('IPTV','guide',{},['#2a6be0','#5aa0ff']);
   add('Football','tab',{tab:'football'},['#1db954','#d7f205']);
+  if(flOn())add('Flights','flights',{},['#4f7cff','#9fb6ff']);
   dock.forEach((a,i)=>add(a.label||a.pkg,'app',{pkg:a.pkg,di:i},brandOf(a.label,a.pkg,a.bg)));
   add('+ Add app','addapp',{},['#8e8e93','#c7c7cc']);
   add('Settings','settings',{},['#8e8e93','#c7c7cc']);
@@ -5794,6 +5903,7 @@ function typoPaint(){
 }
 function typoOpen(){
   const x=TY.items[TY.idx];if(!x||TY.busy)return;
+  if(x.kind==='flights'){openFlights();return}
   TY.busy=true;
   const band=$('#tyBand');band.style.top=(540-85)+'px';band.className='tyband';void band.offsetWidth;band.className='tyband go';
   setTimeout(()=>{
@@ -5861,6 +5971,7 @@ function glassItems(){
   if(S.token)add('Jelly TV','jtv',{},['#0f7a35','#30d158'],'Your channels');
   if(ipOn())add('IPTV','guide',{},['#163c9e','#2a6be0'],'Live channels');
   add('Football','tab',{tab:'football'},['#0b6e3a','#1db954'],'Live · streams');
+  if(flOn())add('Flights','flights',{},['#1d3a8a','#4f7cff'],flGlassSub());
   add('Settings','settings',{},['#3a3a40','#6e6e78']);
   return [apps,sec];
 }
@@ -5875,7 +5986,7 @@ function showGlass(){
   $('#glRow1').innerHTML=GL.rows[1].map((x,i)=>`<div class="glsec" data-gl="1:${i}" style="--c:${x.col[0]};--c2:${x.col[1]}">${x.sub?`<small>${esc(x.sub)}</small>`:''}${esc(x.label)}</div>`).join('');
   $('#glUser').textContent=((S.user||'').trim()[0]||'·').toUpperCase();
   if(document.activeElement)document.activeElement.blur();
-  tickClock();glassPaint();glassApply();
+  tickClock();glassPaint();glassApply();if(flOn())flLoad();
   if(Date.now()-GL.t>3e3)glassLoad();   // fresh picture every time Glass comes on screen (Home, back from an app, …)
 }
 function hideGlass(){GL.on=false;$('#stage').classList.remove('glass');$('#glass').classList.remove('down')}
@@ -5902,6 +6013,7 @@ function glassKey(k){
 function glassOpen(){
   const x=GL.rows[GL.row][GL.i[GL.row]];if(!x)return;
   if(x.kind==='app'){launchApp(x.pkg,x.label);return}
+  if(x.kind==='flights'){openFlights();return}
   hideGlass();TY.ret=x.kind!=='tab';
   if(x.kind==='addapp'){openEditor(-1);return}
   if(x.kind==='tab'){clearTimeout(tabTimer);load(x.tab,{focusRow:x.tab==='explore'});if(x.tab!=='explore')focusEl($(`[data-tab="${x.tab}"]`));return}
@@ -6412,6 +6524,7 @@ function mnShow(c,now){
   clearTimeout(MN.t);
   const go=()=>{
     if(MN.key!==key)return;
+    flHeroOff();
     const H=$('#mnHero');
     $('#mnKick').textContent=mnKick(c);
     const T=$('#mnTitle');T.textContent=c.title||'';
@@ -6436,11 +6549,11 @@ const MD={on:false,row:1,i:{},rows:[],slides:[],slide:0,t:0,data:null,loading:fa
 const MD_NAV=[
   {label:'Home',kind:'home'},{label:'Movies',kind:'tab',tab:'movies',jf:1},{label:'Shows',kind:'tab',tab:'shows',jf:1},
   {label:'Jelly TV',kind:'jtv',jf:1},{label:'IPTV',kind:'guide',ip:1},{label:'Football',kind:'tab',tab:'football'},
-  {label:'Wrestling',kind:'tab',tab:'wrestling'},{label:'Search',kind:'search',jf:1,icon:'search'},{label:'Reload',kind:'reload',icon:'reload'},{label:'Settings',kind:'settings',icon:'gear'},
+  {label:'Wrestling',kind:'tab',tab:'wrestling'},{label:'Flights',kind:'flights',fl:1},{label:'Search',kind:'search',jf:1,icon:'search'},{label:'Reload',kind:'reload',icon:'reload'},{label:'Settings',kind:'settings',icon:'gear'},
 ];
 const MD_ICON={reload:'<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>',search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
   gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>'};
-function mdNav(){return MD_NAV.filter(n=>(!n.jf||S.token)&&(!n.ip||ipOn()))}
+function mdNav(){return MD_NAV.filter(n=>(!n.jf||S.token)&&(!n.ip||ipOn())&&(!n.fl||flOn()))}
 async function mdLoad(force){
   if(MD.loading)return;if(!force&&MD.data&&Date.now()-MD.t<90e3)return;
   MD.loading=true;
@@ -6487,6 +6600,7 @@ function mdBuild(){
   if(favTeams().length){ftRefresh();add('teams','★ Your teams',favTeams().map(t=>({kind:'team',t,shape:'chan'})),'chan','Live scores & next games')}
   add('resume','Continue Watching',d.resume.map(it=>mdJ(it,'poster')),'poster');
   add('next','Next Up',d.next.map(it=>mdJ(it,'wide')),'wide');
+  add('flights','Flights overhead',flMdItems(),'fl',FL.loc?'Live around '+(FL.loc.name||'you'):'Live');
   if(ipOn()){
     const seenC=new Set(),ch=[];
     for(const [kind,list] of [['r',recents()],['f',favs()]])for(const x of list){const c=resolveCh(x);if(!c||seenC.has(c.id))continue;seenC.add(c.id);ch.push({kind:'live',lt:kind+':'+c.id,c,shape:'chan'})}
@@ -6510,6 +6624,7 @@ function mdImg(srcs,title){
 }
 function mdItem(r,x,i){
   const a=`data-md="${r.id}:${i}"`;
+  if(x.shape==='fl')return flMdItem(r,x,i);
   if(x.shape==='app')return x.kind==='addapp'?`<div class="mdapp add" ${a}><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>`
     :`<div class="mdapp app" ${a} style="${tileStyle(x.a)}">${tileInner(x.a)}</div>`;
   if(x.shape==='chan'){
@@ -6592,6 +6707,7 @@ function mdInfo(x){
     P.querySelector('.mnchips').innerHTML=mnChips(x);
     P.querySelector('.ov').textContent=(x.item&&x.item.Overview)||(x.nf&&(x.nf.ov||x.nf.overview))||'';
     mdBg((x.wide||[])[0]);
+  }else if(x.kind==='fl'||x.kind==='flmap'){flMdInfo(P,x);mdBg('')
   }else if(x.kind==='live'){
     P.querySelector('.mnkick').textContent='Live TV';P.querySelector('.ttl').textContent=x.c.n;
     const nw=MD.now&&MD.now[x.c.id];
@@ -6634,8 +6750,8 @@ function showMid(){
   if(S.theme!=='midnight')return;
   MD.on=true;$('#stage').classList.add('mid');
   if(document.activeElement)document.activeElement.blur();
-  tickClock();mdRender(true);
-  mdLoad(Date.now()-MD.t>90e3);
+  tickClock();mdRender(true);flMdMap();
+  mdLoad(Date.now()-MD.t>90e3);flLoad();
 }
 function hideMid(){MD.on=false;$('#stage').classList.remove('mid');clearTimeout(MD.rotT)}
 function mdMove(dr){
@@ -6672,8 +6788,11 @@ function mdOpen(play){
     if(x.kind==='search'){hideMid();TY.ret=false;load('movies');focusEl($('[data-tab="movies"]'));setTimeout(openLibSearch,60);return}
     if(x.kind==='settings'){mdGo(()=>openSettings());return}
     if(x.kind==='reload'){hardRefresh();return}
+    if(x.kind==='flights'){openFlights();return}
     return;
   }
+  if(x.kind==='fl'){openFlights(x.hex);return}
+  if(x.kind==='flmap'){openFlights();return}
   if(x.kind==='setup'){mdGo(()=>openSettings());return}
   if(x.kind==='app'){launchApp(x.pkg,x.label);return}
   if(x.kind==='addapp'){mdGo(()=>openEditor(-1));return}
@@ -6698,6 +6817,386 @@ function midHold(){
 setInterval(()=>{if(MD.on&&topLayer().id==='stage'&&Date.now()-MD.t>5*60e3)mdLoad(true)},60e3);
 
 /* =====================================================================
+   Flights: live planes around home (adsb.lol), routes (adsbdb) and every
+   plane worldwide (OpenSky, or the busiest skies from adsb.lol).
+   On Explore (under Up Next), the Midnight home, Glass, Type and Bento,
+   plus a full-screen tracker.  Settings can turn it off.
+   ===================================================================== */
+const FL={loc:null,near:[],t:0,busy:false,err:'',routes:new Map(),rq:new Set(),ac:new Map(),world:null,worldT:0,worldAt:0,worldBusy:false,worldErr:'',src:'',
+  open:false,view:'near',sel:0,selHex:'',follow:false,trail:new Map(),tick:0,ret:null};
+const FL_R=100;   // nautical miles around home (about 115 miles)
+const flOn=()=>!S.flOff;
+const FL_TYPES={A19N:'Airbus A319neo',A20N:'Airbus A320neo',A21N:'Airbus A321neo',A318:'Airbus A318',A319:'Airbus A319',A320:'Airbus A320',A321:'Airbus A321',A332:'Airbus A330-200',A333:'Airbus A330-300',A338:'Airbus A330-800',A339:'Airbus A330-900',A343:'Airbus A340-300',A346:'Airbus A340-600',A359:'Airbus A350-900',A35K:'Airbus A350-1000',A388:'Airbus A380',BCS1:'Airbus A220-100',BCS3:'Airbus A220-300',
+  B733:'Boeing 737-300',B734:'Boeing 737-400',B735:'Boeing 737-500',B736:'Boeing 737-600',B737:'Boeing 737-700',B738:'Boeing 737-800',B739:'Boeing 737-900',B37M:'Boeing 737 MAX 7',B38M:'Boeing 737 MAX 8',B39M:'Boeing 737 MAX 9',B3XM:'Boeing 737 MAX 10',B744:'Boeing 747-400',B748:'Boeing 747-8',B752:'Boeing 757-200',B753:'Boeing 757-300',B762:'Boeing 767-200',B763:'Boeing 767-300',B764:'Boeing 767-400',B772:'Boeing 777-200',B77L:'Boeing 777-200LR',B77W:'Boeing 777-300ER',B778:'Boeing 777-8',B779:'Boeing 777-9',B788:'Boeing 787-8',B789:'Boeing 787-9',B78X:'Boeing 787-10',
+  E170:'Embraer 170',E175:'Embraer 175',E75L:'Embraer 175',E75S:'Embraer 175',E190:'Embraer 190',E195:'Embraer 195',E290:'Embraer E190-E2',E295:'Embraer E195-E2',E145:'Embraer 145',CRJ2:'Bombardier CRJ200',CRJ7:'Bombardier CRJ700',CRJ9:'Bombardier CRJ900',CRJX:'Bombardier CRJ1000',DH8D:'Dash 8-400',DH8C:'Dash 8-300',AT72:'ATR 72',AT75:'ATR 72-500',AT76:'ATR 72-600',AT45:'ATR 42-500',AT46:'ATR 42-600',SF34:'Saab 340',
+  C172:'Cessna 172',C152:'Cessna 152',C182:'Cessna 182',C208:'Cessna Caravan',P28A:'Piper Cherokee',PA28:'Piper Cherokee',PC12:'Pilatus PC-12',SR22:'Cirrus SR22',SR20:'Cirrus SR20',DA40:'Diamond DA40',DA42:'Diamond DA42',DA62:'Diamond DA62',C25A:'Citation CJ2',C25B:'Citation CJ3',C56X:'Citation Excel',C68A:'Citation Latitude',C700:'Citation Longitude',CL35:'Challenger 350',CL60:'Challenger 650',GLF5:'Gulfstream G550',GLF6:'Gulfstream G650',GL5T:'Global 5000',GLEX:'Global Express',GL7T:'Global 7500',F2TH:'Falcon 2000',FA7X:'Falcon 7X',FA8X:'Falcon 8X',PC24:'Pilatus PC-24',E55P:'Phenom 300',LJ45:'Learjet 45',
+  EC35:'Airbus H135',EC45:'Airbus H145',EC30:'Airbus H130',EC55:'Airbus H155',EC75:'Airbus H175',AS50:'Airbus AS350',AS65:'Airbus Dauphin',A109:'AW109',A139:'AW139',A169:'AW169',A189:'AW189',S92:'Sikorsky S-92',R44:'Robinson R44',R22:'Robinson R22',R66:'Robinson R66',EH10:'AW101 Merlin',H47:'Chinook',H60:'Black Hawk',GAZL:'Gazelle',
+  A400:'A400M Atlas',C17:'C-17 Globemaster',C130:'C-130 Hercules',C30J:'C-130J Hercules',K35R:'KC-135',A332M:'Voyager',EUFI:'Typhoon',F35:'F-35',P8:'P-8 Poseidon',E3TF:'E-3 Sentry',RC35:'RC-135',GLID:'Glider',BALL:'Balloon'};
+const flRad=d=>d*Math.PI/180;
+function flDist(a,b,c,d){const x=flRad(c-a),y=flRad(d-b),h=Math.sin(x/2)**2+Math.cos(flRad(a))*Math.cos(flRad(c))*Math.sin(y/2)**2;return 2*3958.8*Math.asin(Math.sqrt(h))}
+function flBear(a,b,c,d){const y=Math.sin(flRad(d-b))*Math.cos(flRad(c)),x=Math.cos(flRad(a))*Math.sin(flRad(c))-Math.sin(flRad(a))*Math.cos(flRad(c))*Math.cos(flRad(d-b));return (Math.atan2(y,x)*180/Math.PI+360)%360}
+const FL_DIRS=['north','north-east','east','south-east','south','south-west','west','north-west'];
+const flDir=b=>FL_DIRS[Math.round(b/45)%8];
+const flCol=a=>a==='ground'||a==null?'#8d96b8':a<2000?'#34d399':a<10000?'#a3e635':a<20000?'#facc15':a<30000?'#fb923c':'#f472b6';
+const flAlt=a=>a==='ground'?'On the ground':a==null?'—':(Math.round(a/100)*100).toLocaleString('en-GB')+' ft';
+const flMph=g=>Math.round((g||0)*1.15078)+' mph';
+const flMi=d=>(d<10?d.toFixed(1):Math.round(d))+' mi';
+const flType=a=>FL_TYPES[a.type]||a.type||'';
+const flName=a=>a.cs||a.reg||a.hex.toUpperCase();
+const flVert=a=>a.alt==='ground'?'On the ground':a.vr>400?'Climbing':a.vr<-400?'Descending':'Cruising';
+const FL_PATH='M12 2c.8 0 1.4.7 1.4 1.5V9l7.6 4.5v2l-7.6-2.3V18l2.2 1.7V21L12 20l-3.6 1v-1.3l2.2-1.7v-4.8L3 15.5v-2L10.6 9V3.5C10.6 2.7 11.2 2 12 2z';
+const flSvg=(t,c)=>`<svg class="flsvg" viewBox="0 0 24 24" style="transform:rotate(${Math.round(t||0)}deg);color:${c}"><path d="${FL_PATH}"/></svg>`;
+let FL_P2D=null;
+async function flGet(url,ms){
+  try{return await getJSON(url,{},ms||15000)}
+  catch(e){if(canNative()&&e.message!=='auth'&&!/^HTTP 4/.test(e.message))return nativeGet(url,(ms||15000)+5000);throw e}
+}
+/* where "around us" is: the area set in Settings, else worked out from the internet connection */
+async function flLocate(){
+  if(S.flLoc&&S.flLoc.lat!=null)return FL.loc=S.flLoc;
+  const c=store.get('flAuto',null);
+  if(c&&Date.now()-c.t<864e5)return FL.loc=c;
+  try{const j=await getJSON('https://ipwho.is/',{},10000);
+    if(j&&j.success!==false&&j.latitude!=null){const l={lat:+j.latitude,lon:+j.longitude,name:j.city||j.region||'',t:Date.now(),auto:1};store.set('flAuto',l);return FL.loc=l}}catch(e){}
+  return FL.loc=c||null;
+}
+async function flLoad(force){
+  if(!flOn()||FL.busy)return;if(!force&&Date.now()-FL.t<8000)return;
+  FL.busy=true;
+  try{
+    const L=await flLocate();if(!L){FL.err='noloc';return}
+    const j=await flGet(`https://api.adsb.lol/v2/point/${L.lat.toFixed(4)}/${L.lon.toFixed(4)}/${FL_R}`,20000);
+    const now=Date.now();
+    FL.near=((j&&j.ac)||[]).filter(a=>a.lat!=null&&a.lon!=null).map(a=>{
+      const alt=a.alt_baro==='ground'?'ground':a.alt_baro!=null?+a.alt_baro:a.alt_geom!=null?+a.alt_geom:null;
+      const o={hex:a.hex,cs:(a.flight||'').trim(),reg:a.r||'',type:a.t||'',lat:+a.lat,lon:+a.lon,alt,gs:+a.gs||0,
+        trk:a.track!=null?+a.track:a.true_heading!=null?+a.true_heading:0,vr:a.baro_rate!=null?+a.baro_rate:(+a.geom_rate||0),at:now-(+a.seen_pos||0)*1000};
+      o.dist=flDist(L.lat,L.lon,o.lat,o.lon);o.brg=flBear(L.lat,L.lon,o.lat,o.lon);
+      const tr=FL.trail.get(o.hex)||[],l=tr[tr.length-1];if(!l||l[0]!==o.lat||l[1]!==o.lon){tr.push([o.lat,o.lon]);if(tr.length>90)tr.shift()}FL.trail.set(o.hex,tr);
+      return o;
+    }).sort((a,b)=>(a.alt==='ground')-(b.alt==='ground')||a.dist-b.dist);
+    const live=new Set(FL.near.map(a=>a.hex));for(const k of [...FL.trail.keys()])if(!live.has(k))FL.trail.delete(k);
+    FL.t=now;FL.err='';
+  }catch(e){FL.err=e.message||'offline'}
+  finally{FL.busy=false}
+  flUpdated();
+  flRoutes(flAir().slice(0,14));
+}
+const flAir=()=>FL.near.filter(a=>a.alt!=='ground');
+function flPort(p){return p?{code:p.iata_code||p.icao_code||'',city:p.municipality||p.name||'',name:p.name||''}:null}
+async function flRoutes(list){
+  let got=false;
+  for(const a of list){
+    if(!a.cs||FL.routes.has(a.cs)||FL.rq.has(a.cs))continue;
+    FL.rq.add(a.cs);
+    try{
+      const j=await flGet('https://api.adsbdb.com/v0/callsign/'+encodeURIComponent(a.cs),10000);
+      const r=j&&j.response&&j.response.flightroute;
+      FL.routes.set(a.cs,r?{air:(r.airline&&r.airline.name)||'',num:r.callsign_iata||'',from:flPort(r.origin),to:flPort(r.destination)}:null);got=true;
+    }catch(e){if(/^HTTP 4/.test(e.message)){FL.routes.set(a.cs,null)}}
+    finally{FL.rq.delete(a.cs)}
+  }
+  if(got)flUpdated();
+}
+async function flAircraft(a){
+  if(!a||FL.ac.has(a.hex))return;
+  FL.ac.set(a.hex,null);
+  try{const j=await flGet('https://api.adsbdb.com/v0/aircraft/'+a.hex,10000);const x=j&&j.response&&j.response.aircraft;
+    if(x&&typeof x==='object'){FL.ac.set(a.hex,{name:[x.manufacturer,x.type].filter(Boolean).join(' '),owner:x.registered_owner||'',photo:x.url_photo_thumbnail||'',big:x.url_photo||''});flUpdated(true)}}catch(e){}
+}
+const flRoute=a=>a&&a.cs?FL.routes.get(a.cs):null;
+const flFind=hex=>FL.near.find(a=>a.hex===hex);
+/* the words for one plane, used by every theme */
+function flWords(a){
+  const r=flRoute(a),ac=FL.ac.get(a.hex),L=FL.loc;
+  const route=r&&r.from&&r.to?`${r.from.city} → ${r.to.city}`:'';
+  return{
+    big:r&&r.from&&r.to?`${r.from.code} → ${r.to.code}`:flType(a)||flName(a),
+    title:route||flName(a),
+    kick:[r&&r.air,r&&r.num||a.cs].filter(Boolean).join(' · ')||'Flight',
+    sub:route?`${r.from.city} to ${r.to.city}`:(ac&&ac.owner)||a.reg||'Route unknown',
+    where:L?`${flMi(a.dist)} ${flDir(a.brg)} of you`:'',
+    type:(ac&&ac.name)||flType(a),
+    ov:`${r&&r.from&&r.to?`${r.from.name} to ${r.to.name}. `:''}${flVert(a)}${a.alt==='ground'?'':', heading '+flDir(a.trk)}.`
+  };
+}
+/* ---------- map ---------- */
+const mercX=(lon,z)=>(lon+180)/360*256*2**z;
+const mercY=(lat,z)=>{const s=Math.sin(flRad(Math.max(-85,Math.min(85,lat))));return (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*2**z};
+function flView(lat,lon,z,w,h,ox,oy){return {z,w,h,lat,x0:mercX(lon,z)-(ox==null?w/2:ox),y0:mercY(lat,z)-(oy==null?h/2:oy)}}
+const FL_TILE='https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_';
+function flTiles(box,v,labels){
+  const n=2**v.z,keep=box._t||(box._t={}),want={};
+  for(let ty=Math.floor(v.y0/256);ty<=Math.floor((v.y0+v.h)/256);ty++){if(ty<0||ty>=n)continue;
+    for(let tx=Math.floor(v.x0/256);tx<=Math.floor((v.x0+v.w)/256);tx++){
+      const k=v.z+'/'+tx+'/'+ty;want[k]=1;if(keep[k])continue;
+      const u=`${v.z}/${ty}/${((tx%n)+n)%n}`,st=`left:${tx*256}px;top:${ty*256}px`,f=document.createDocumentFragment(),els=[];
+      for(const [layer,op] of labels?[['Base',1],['Reference',.7]]:[['Base',1]]){const img=document.createElement('img');img.src=`${FL_TILE}${layer}/MapServer/tile/${u}`;img.style.cssText=st+(op<1?';opacity:'+op:'');img.alt='';f.appendChild(img);els.push(img)}
+      box.appendChild(f);keep[k]=els;
+    }}
+  for(const k in keep)if(!want[k]){keep[k].forEach(e=>e.remove());delete keep[k]}
+  box.style.transform=`translate(${-v.x0}px,${-v.y0}px)`;
+}
+function flPos(a,now){
+  if(a.alt==='ground'||!a.gs)return [a.lat,a.lon];
+  const d=a.gs*Math.min(60,Math.max(0,(now-a.at)/1000))/3600/60,t=flRad(a.trk);
+  return [a.lat+d*Math.cos(t),a.lon+d*Math.sin(t)/Math.cos(flRad(a.lat))];
+}
+function flPlane(c,x,y,t,s,col,hi){
+  FL_P2D=FL_P2D||new Path2D(FL_PATH);
+  c.save();c.translate(x,y);c.rotate(flRad(t||0));c.scale(s/24,s/24);c.translate(-12,-12);
+  if(hi){c.shadowColor='rgba(79,124,255,.95)';c.shadowBlur=16}
+  c.fillStyle=col;c.fill(FL_P2D);c.lineWidth=1.3;c.strokeStyle='rgba(0,0,0,.65)';c.stroke(FL_P2D);c.restore();
+}
+function flHome(c,x,y){c.beginPath();c.arc(x,y,15,0,7);c.fillStyle='rgba(79,124,255,.28)';c.fill();c.beginPath();c.arc(x,y,6.5,0,7);c.fillStyle='#4f7cff';c.fill();c.lineWidth=2.5;c.strokeStyle='#fff';c.stroke()}
+/* draws the planes over a map box (.flmap with .tiles and a canvas) */
+function flPaintMap(box,v,o){
+  o=o||{};
+  const cv=box.querySelector('canvas');if(!cv)return;
+  if(cv.width!==v.w||cv.height!==v.h){cv.width=v.w;cv.height=v.h}
+  flTiles(box.querySelector('.tiles'),v,o.labels);
+  const c=cv.getContext('2d'),now=Date.now(),W=256*2**v.z;
+  c.clearRect(0,0,v.w,v.h);
+  const P=(la,lo)=>{let x=mercX(lo,v.z)-v.x0;if(x<-40)x+=W;else if(x>v.w+40)x-=W;return [x,mercY(la,v.z)-v.y0]};
+  const L=FL.loc,mpp=156543.03*Math.cos(flRad(v.lat))/2**v.z;
+  if(o.world){
+    if(FL.world){
+      const dt=(now-FL.worldAt)/3600e3,by={};
+      for(const p of FL.world){const col=flCol(p[2]);(by[col]||(by[col]=[])).push(p)}
+      for(const col in by){c.fillStyle=col;for(const p of by[col]){const d=p[4]*dt/60,t=flRad(p[3]);const [x,y]=P(p[0]+d*Math.cos(t),p[1]+d*Math.sin(t)/Math.cos(flRad(p[0])));if(x<0||y<0||x>v.w||y>v.h)continue;c.fillRect(x-1.5,y-1.5,3,3)}}
+    }
+    if(L){const [hx,hy]=P(L.lat,L.lon);flHome(c,hx,hy)}
+    return;
+  }
+  if(L&&o.rings){
+    const [hx,hy]=P(L.lat,L.lon);c.font='600 15px Inter,Roboto,sans-serif';c.lineWidth=1.5;
+    for(const r of o.rings){const rr=r*1609.34/mpp;c.beginPath();c.arc(hx,hy,rr,0,7);c.strokeStyle='rgba(143,168,255,.25)';c.stroke();c.fillStyle='rgba(143,168,255,.75)';c.fillText(r+' mi',hx+6,hy-rr-6)}
+  }
+  const sel=o.sel;
+  if(sel){const tr=(FL.trail.get(sel.hex)||[]).concat([flPos(sel,now)]);if(tr.length>1){c.beginPath();tr.forEach((p,i)=>{const [x,y]=P(p[0],p[1]);i?c.lineTo(x,y):c.moveTo(x,y)});c.strokeStyle='rgba(79,124,255,.85)';c.lineWidth=3;c.stroke()}}
+  const sz=o.size||20,pts=[];
+  for(const a of FL.near){if(a===sel)continue;const [la,lo]=flPos(a,now),[x,y]=P(la,lo);if(x<-30||y<-30||x>v.w+30||y>v.h+30)continue;flPlane(c,x,y,a.trk,sz,flCol(a.alt));pts.push([a,x,y])}
+  if(o.labels){
+    c.font='600 15px Inter,Roboto,sans-serif';const used=[];
+    if(sel){const [x,y]=P(...flPos(sel,now));used.push([x,y,170])}
+    for(const [a,x,y] of pts.slice(0,30)){if(!a.cs||used.some(u=>Math.abs(u[0]-x)<u[2]&&Math.abs(u[1]-y)<24))continue;used.push([x,y,120]);c.fillStyle='rgba(225,232,255,.85)';c.fillText(a.cs,x+14,y+5);if(used.length>14)break}
+  }
+  if(sel){const [x,y]=P(...flPos(sel,now));flPlane(c,x,y,sel.trk,sz*1.7,flCol(sel.alt),true);c.beginPath();c.arc(x,y,sz*1.4,0,7);c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke();
+    if(o.labels){c.font='700 20px Inter,Roboto,sans-serif';c.fillStyle='#fff';c.fillText(flName(sel),x+sz*1.6,y+7)}}
+  if(L){const [hx,hy]=P(L.lat,L.lon);flHome(c,hx,hy)}
+}
+/* ---------- worldwide ---------- */
+const FL_HUBS=[[51,0],[48,9],[41,-3],[43,12],[52,20],[59,16],[38,25],[46,2],[55,-4],[40,30],[40,-74],[34,-84],[41,-88],[33,-97],[34,-118],[39,-105],[47,-122],[45,-75],[26,-80],[30,-90],[37,-122],[19,-99],[35,139],[31,121],[22,114],[37,127],[1,104],[13,100],[25,55],[28,77],[40,116],[-34,151],[-23,-46],[24,46],[30,31],[6,3],[-26,28],[-37,145],[14,121],[3,101]];
+async function flWorld(force){
+  if(FL.worldBusy)return;if(!force&&FL.world&&Date.now()-FL.worldT<15*60e3)return;
+  FL.worldBusy=true;flPaint();
+  try{
+    let pts=null;
+    try{const j=await flGet('https://opensky-network.org/api/states/all',45000);
+      if(j&&j.states){pts=j.states.filter(s=>s[5]!=null&&s[6]!=null&&!s[8]).map(s=>[+s[6],+s[5],s[7]!=null?s[7]*3.281:null,+s[10]||0,(+s[9]||0)*1.944]);FL.src='OpenSky Network'}}catch(e){}
+    if(!pts||pts.length<500){   // OpenSky busy: put the busiest skies together from adsb.lol
+      const seen=new Set();pts=[];
+      for(let i=0;i<FL_HUBS.length;i+=5){
+        const got=await Promise.all(FL_HUBS.slice(i,i+5).map(([la,lo])=>flGet(`https://api.adsb.lol/v2/point/${la}/${lo}/250`,15000).catch(()=>null)));
+        for(const j of got)for(const a of (j&&j.ac)||[]){if(a.lat==null||seen.has(a.hex)||a.alt_baro==='ground')continue;seen.add(a.hex);pts.push([+a.lat,+a.lon,+a.alt_baro||null,+a.track||0,+a.gs||0])}
+        if(FL.view==='world'&&pts.length){FL.world=pts;FL.worldAt=Date.now();flPaint()}
+      }
+      FL.src='adsb.lol (busiest skies)';
+    }
+    if(pts.length){FL.world=pts;FL.worldT=FL.worldAt=Date.now();FL.worldErr=''}else FL.worldErr='offline';
+  }finally{FL.worldBusy=false}
+  flPaint();
+}
+const FL_REG=[['Europe',a=>a[0]>35&&a[1]>-25&&a[1]<45],['North America',a=>a[0]>10&&a[1]<-50],['Asia & Middle East',a=>a[0]>-10&&a[1]>=45],['South America',a=>a[0]<=10&&a[1]<-30],['Africa',a=>a[0]<=35&&a[0]>-36&&a[1]>-20&&a[1]<52],['Oceania',a=>a[0]<-10&&a[1]>110]];
+/* ---------- full-screen tracker ---------- */
+function openFlights(hex){
+  if(!flOn())return;
+  FL.open=true;FL.view='near';FL.ret=document.activeElement;
+  const a=hex&&flFind(hex);FL.follow=!!a;FL.selHex=a?a.hex:((flAir()[0]||{}).hex||'');
+  $('#flights').classList.add('open');tickClock();flPaint();flLoad(true);
+  clearInterval(FL.tick);FL.tick=setInterval(()=>{if(!FL.open)return;flDraw();if(FL.view==='near'&&Date.now()-FL.t>10e3)flLoad()},700);
+}
+function closeFlights(){
+  FL.open=false;clearInterval(FL.tick);$('#flights').classList.remove('open');
+  const r=FL.ret;if(r&&document.contains(r)&&r.matches('[data-f]')&&visible(r))focusEl(r);
+  if(MD.on)mdPaint();
+}
+function flList(){return FL.near.filter(a=>a.alt!=='ground').concat(FL.near.filter(a=>a.alt==='ground'))}
+function flSelA(){return FL.selHex?flFind(FL.selHex):null}
+function flVp(){
+  const L=FL.loc||{lat:51.5,lon:-0.12};
+  if(FL.view==='world')return flView(30,L.lon-10,3,1920,1080,760,560);
+  const s=FL.follow&&flSelA();
+  if(s){const [la,lo]=flPos(s,Date.now());return flView(la,lo,10,1920,1080,690,430)}
+  return flView(L.lat,L.lon,8,1920,1080,690,520);
+}
+function flDraw(){
+  if(!FL.open)return;
+  flPaintMap($('#flMap'),flVp(),FL.view==='world'?{world:1,labels:1}:{rings:FL.follow?null:[10,25,50,100],labels:1,sel:flSelA(),size:FL.follow?26:20});
+}
+function flPaint(){
+  if(!FL.open)return;
+  const L=FL.loc,near=FL.view==='near',air=flAir();
+  $$('#flights .fltabs span').forEach(s=>s.classList.toggle('on',s.dataset.v===FL.view));
+  $('#flH').textContent=near?(L?(L.name?'Around '+L.name:'Around you'):'Finding you…'):'Worldwide';
+  $('#flSum').textContent=near
+    ?(FL.near.length?`${air.length} planes in the air within ${Math.round(FL_R*1.151)} miles · live`:FL.err==='noloc'?'Couldn\'t work out where you are: set your area in Settings':FL.err?'Couldn\'t reach the flight data. Trying again…':'Finding planes…')
+    :(FL.world?`${FL.world.length.toLocaleString('en-GB')} planes in the sky right now`:FL.worldBusy?'Loading every plane in the sky…':FL.worldErr?'Couldn\'t load the world view':'');
+  const side=$('#flSide'),card=$('#flSel');
+  if(near){
+    const list=flList(),n=list.length;
+    let i=list.findIndex(a=>a.hex===FL.selHex);if(i<0&&n){i=0;FL.selHex=list[0].hex}
+    FL.sel=i;
+    const first=Math.max(0,Math.min(i-5,n-11));
+    side.innerHTML=`<h4>${FL.follow?'Following':'Closest to you'}</h4>`+list.slice(first,first+11).map(a=>{const w=flWords(a),r=flRoute(a);
+      return `<div class="flrow${a.hex===FL.selHex?' on':''}">${flSvg(a.trk,flCol(a.alt))}<div class="a"><b>${esc(flName(a))}</b><small>${esc(r&&r.from&&r.to?`${r.from.code} → ${r.to.code}${r.air?' · '+r.air:''}`:w.type||'')}</small></div><div class="x"><b>${flMi(a.dist)}</b><br>${esc(flAlt(a.alt))}</div></div>`}).join('')
+      +(n?'':`<div class="flnone">${esc($('#flSum').textContent)}</div>`);
+    const a=flSelA();
+    if(a){
+      flAircraft(a);
+      const w=flWords(a),ac=FL.ac.get(a.hex);
+      card.style.display='';
+      card.innerHTML=`<div class="ph">${ac&&ac.photo?`<img src="${esc(ac.photo)}" alt="" onerror="this.remove()">`:''}${flSvg(0,'#3b4573')}</div><div class="bd"><div class="mnkick">${esc(w.kick)}${FL.follow?' · Following':''}</div><div class="t">${esc(w.title)}</div><div class="s">${esc(w.sub)}</div>
+        <div class="ch"><span>${esc(flAlt(a.alt))}</span><span>${flMph(a.gs)}</span>${a.alt==='ground'?'':`<span>${flVert(a)} · heading ${flDir(a.trk)}</span>`}${w.type?`<span>${esc(w.type)}</span>`:''}${a.reg?`<span>${esc(a.reg)}</span>`:''}${w.where?`<span>${esc(w.where)}</span>`:''}</div></div>`;
+    }else card.style.display='none';
+    $('#flHint').innerHTML=`<b>▲▼</b> Pick a plane &nbsp;·&nbsp; <b>◀ ▶</b> Near me / World &nbsp;·&nbsp; <b>OK</b> ${FL.follow?'Stop following':'Follow it'} &nbsp;·&nbsp; <b>Back</b> Close`;
+  }else{
+    card.style.display='none';
+    const w=FL.world||[],cnt=FL_REG.map(([n,f])=>[n,w.filter(f).length]),mx=Math.max(1,...cnt.map(c=>c[1]));
+    side.innerHTML=`<h4>In the air now</h4><div class="flbig">${w.length?w.length.toLocaleString('en-GB'):'…'}</div><div class="flbigs">planes tracked${FL.src?' · '+esc(FL.src):''} · updates every 15 minutes</div>`+
+      (w.length?cnt.map(([n,c])=>`<div class="flreg"><span>${n}</span><i style="width:${Math.max(6,c/mx*140)}px"></i><b>${c.toLocaleString('en-GB')}</b></div>`).join(''):'');
+    $('#flHint').innerHTML='<b>◀ ▶</b> Near me / World &nbsp;·&nbsp; <b>Back</b> Close';
+  }
+  flDraw();
+}
+KEYS.flights=k=>{
+  if(k==='back'){if(FL.follow&&FL.view==='near'){FL.follow=false;flPaint();return true}closeFlights();return true}
+  if(k==='left'||k==='right'){FL.view=k==='right'?'world':'near';if(FL.view==='world')flWorld();flPaint();return true}
+  if(FL.view==='near'&&(k==='up'||k==='down')){
+    const list=flList();if(!list.length)return true;
+    const i=Math.max(0,list.findIndex(a=>a.hex===FL.selHex))+(k==='up'?-1:1);
+    if(i>=0&&i<list.length){FL.selHex=list[i].hex;flPaint()}return true;
+  }
+  if(k==='ok'||k==='playpause'||k==='play'){if(FL.view==='near'&&flSelA()){FL.follow=!FL.follow;flPaint()}return true}
+  return true;
+};
+/* ---------- Explore: a group at the start of the strip under Up Next ---------- */
+function flTile(a){
+  const w=flWords(a);
+  return `<button class="lt flt" data-f data-fl="${a.hex}"><span class="lg flic">${flSvg(a.trk,flCol(a.alt))}</span><span class="li"><span class="ln">${esc(w.big)}</span><span class="nw">${esc(flName(a))} · ${esc(flAlt(a.alt))}</span></span></button>`;
+}
+function flStripHTML(){
+  if(!flOn())return '';
+  const air=flAir();
+  return `<div class="lgrp" id="flGrp"><div class="lgl">✈ Flights overhead</div><div class="lgt"><button class="lt flmt" data-f data-fl=""><div class="flmap"><div class="tiles"></div><canvas></canvas></div><span class="fltag">${air.length?`${air.length} planes nearby`:FL.err?'Flights unavailable':'Finding planes…'}</span></button>${air.slice(0,12).map(flTile).join('')}</div></div>`;
+}
+function flStripUpdate(){
+  const g=$('#flGrp');if(!g)return;
+  const a=document.activeElement,had=a&&a.closest&&a.closest('#flGrp')?a.dataset.fl:null;
+  const t=g.querySelector('.lgt');
+  t.querySelectorAll('.flt').forEach(e=>e.remove());
+  const air=flAir();
+  t.insertAdjacentHTML('beforeend',air.slice(0,12).map(flTile).join(''));
+  g.querySelector('.fltag').textContent=air.length?`${air.length} planes nearby`:FL.err?'Flights unavailable':'Finding planes…';
+  if(had!=null&&had!==''){const el=t.querySelector(`[data-fl="${had}"]`)||t.querySelector('.flt')||t.querySelector('.flmt');focusEl(el)}
+  flStripMap();
+  if(had&&S.theme==='midnight')flHero(had,true);
+}
+function flStripMap(){
+  const b=$('#flGrp .flmt .flmap');if(!b||!FL.loc||!b.offsetWidth)return;
+  flPaintMap(b,flView(FL.loc.lat,FL.loc.lon,7,b.offsetWidth,b.offsetHeight),{size:11});
+}
+/* Midnight's showcase turns into the flight you're on, over a live map */
+function flHero(hex,keep){
+  const a=hex?flFind(hex):null;
+  MN.key='fl:'+hex;clearTimeout(MN.t);
+  const H=$('#mnHero');H.classList.remove('fade');H.classList.add('flh');
+  $$('#mnBg i').forEach(e=>e.classList.remove('on'));MN.bg='';
+  const box=$('#mnFl');box.classList.add('on');
+  const P=$('#mnPost');
+  if(!a){
+    const air=flAir(),L=FL.loc;
+    $('#mnKick').textContent='Live flight radar';
+    $('#mnTitle').textContent=air.length?`${air.length} planes overhead`:'Flights overhead';
+    $('#mnChips').innerHTML=`<span class="mnc l">● Live</span>${L?`<span class="mnc">Around ${esc(L.name||'you')}</span>`:''}<span class="mnc">Within ${Math.round(FL_R*1.151)} miles</span>`;
+    $('#mnOv').textContent='Press OK for the full-screen flight tracker: every plane around you, and the world view.';
+    P.classList.add('none');P.innerHTML='';
+    if(L)flPaintMap(box,flView(L.lat,L.lon,8,box.offsetWidth||1480,box.offsetHeight||800,900,380),{size:20,rings:[10,25,50]});
+    return;
+  }
+  flAircraft(a);
+  const w=flWords(a),ac=FL.ac.get(a.hex);
+  $('#mnKick').textContent='Flights overhead · '+w.kick;
+  $('#mnTitle').textContent=w.title;
+  $('#mnChips').innerHTML=`<span class="mnc l">● Live</span><span class="mnc">${esc(flAlt(a.alt))}</span><span class="mnc">${flMph(a.gs)}</span>${w.type?`<span class="mnc">${esc(w.type)}</span>`:''}${a.reg?`<span class="mnc">${esc(a.reg)}</span>`:''}${w.where?`<span class="mnc">${esc(w.where)}</span>`:''}`;
+  $('#mnOv').textContent=w.ov+' Press OK to follow it on the full-screen map.';
+  if(ac&&ac.photo){P.classList.remove('none');if(!keep||!P.querySelector('img'))P.innerHTML=`<img src="${esc(ac.photo)}" onerror="this.parentNode.classList.add('none')">`}else{P.classList.add('none');P.innerHTML=''}
+  const [la,lo]=flPos(a,Date.now());
+  flPaintMap(box,flView(la,lo,9,box.offsetWidth||1480,box.offsetHeight||800,900,330),{size:20,sel:a});
+}
+function flHeroOff(){$('#mnHero').classList.remove('flh');$('#mnFl').classList.remove('on')}
+/* ---------- Midnight home: a row under Next Up ---------- */
+function flMdItems(){
+  if(!flOn()||(!FL.loc&&!FL.err&&!FL.near.length))return [];
+  return [{kind:'flmap',shape:'fl',id:'flmap'}].concat(flAir().slice(0,14).map(a=>({kind:'fl',shape:'fl',hex:a.hex,id:'fl'+a.hex})));
+}
+function flMdItem(r,x,i){
+  const at=`data-md="${r.id}:${i}"`;
+  if(x.kind==='flmap'){const n=flAir().length;return `<div class="mdfl map" ${at}><div class="flmap"><div class="tiles"></div><canvas></canvas></div><div class="fltag">${n?`✈ ${n} planes within ${Math.round(FL_R*1.151)} mi`:FL.err?'Flights unavailable':'Finding planes…'}</div></div>`}
+  const a=flFind(x.hex);if(!a)return `<div class="mdfl" ${at}></div>`;
+  const w=flWords(a);
+  return `<div class="mdfl" ${at}><div class="flt">${flSvg(a.trk,flCol(a.alt))}<b>${esc(flName(a))}</b><em>${flMi(a.dist)}</em></div><div class="flr">${esc(w.big)}</div><div class="fls">${esc(w.sub)}</div><div class="flm">${esc(flAlt(a.alt))} · ${flMph(a.gs)}${a.vr>400?' · climbing':a.vr<-400?' · descending':''}</div></div>`;
+}
+function flMdInfo(P,x){
+  const a=x.kind==='fl'&&flFind(x.hex);
+  if(!a){const air=flAir();P.querySelector('.mnkick').textContent='Live flight radar';P.querySelector('.ttl').textContent=air.length?`${air.length} planes overhead`:'Flights overhead';
+    P.querySelector('.mnchips').innerHTML=`<span class="mnc l">● Live</span>${FL.loc?`<span class="mnc">Around ${esc(FL.loc.name||'you')}</span>`:''}`;
+    P.querySelector('.ov').textContent='Press OK for the full-screen flight tracker, with the world view.';return}
+  flAircraft(a);
+  const w=flWords(a);
+  P.querySelector('.mnkick').textContent=w.kick+(w.where?' · '+w.where:'');
+  P.querySelector('.ttl').textContent=w.title;
+  P.querySelector('.mnchips').innerHTML=`<span class="mnc l">● Live</span><span class="mnc">${esc(flName(a))}</span><span class="mnc">${esc(flAlt(a.alt))}</span><span class="mnc">${flMph(a.gs)}</span>${w.type?`<span class="mnc">${esc(w.type)}</span>`:''}${a.reg?`<span class="mnc">${esc(a.reg)}</span>`:''}`;
+  P.querySelector('.ov').textContent=w.ov+' Press OK to follow it on the full-screen map.';
+}
+function flMdUpdate(){
+  if(!MD.on)return;
+  const r=MD.rows.find(r=>r.id==='flights'),items=flMdItems();
+  if(!r){if(items.length){const id=MD.rows[MD.row]&&MD.rows[MD.row].id;mdRender(true);const j=MD.rows.findIndex(x=>x.id===id);if(j>=0&&j!==MD.row){MD.row=j;mdPaint()}}return}
+  const cur=r.items[MD.i.flights];r.items=items;
+  const j=cur?items.findIndex(x=>x.id===cur.id):-1;MD.i.flights=j>=0?j:clamp(MD.i.flights,0,items.length-1);
+  const sec=$('#mdRows [data-row="flights"]');if(!sec)return;
+  const t=sec.querySelector('.mdtrk');
+  t.querySelectorAll('.mdfl:not(.map)').forEach(e=>e.remove());
+  t.insertAdjacentHTML('beforeend',items.slice(1).map((x,i)=>flMdItem(r,x,i+1)).join(''));
+  const n=flAir().length,tag=t.querySelector('.fltag');if(tag)tag.textContent=n?`✈ ${n} planes within ${Math.round(FL_R*1.151)} mi`:FL.err?'Flights unavailable':'Finding planes…';
+  const h=sec.querySelector('h3 small');if(h&&FL.loc)h.textContent='Live around '+(FL.loc.name||'you');
+  if(MD.rows[MD.row]===r)MD.infoKey='';
+  mdPaint();flMdMap();
+}
+function flMdMap(){const b=$('#mdRows .mdfl.map .flmap');if(b&&FL.loc)flPaintMap(b,flView(FL.loc.lat,FL.loc.lon,7,400,200),{size:13,rings:[25,50]})}
+/* ---------- after new data: refresh whatever's on screen ---------- */
+function flUpdated(){
+  if(!flOn())return;
+  if(FL.open)flPaint();
+  if(tab==='explore'){if(!$('#flGrp'))renderLiveStrip();else flStripUpdate()}
+  flMdUpdate();
+  if(GL.on){const x=GL.rows[1]&&GL.rows[1].findIndex(x=>x.kind==='flights'),el=x>=0&&$(`#glass [data-gl="1:${x}"] small`);if(el)el.textContent=flGlassSub()}
+  if(BT.on&&typeof btPaint==='function'){const n=$('#btNav [data-flc]');if(n)n.textContent=flAir().length||''}
+}
+const flGlassSub=()=>{const n=flAir().length;return n?`${n} planes overhead`:'Live map'};
+/* keep it fresh: every 30 seconds while a home screen shows it, smooth movement in between */
+setInterval(()=>{
+  if(!flOn()||FL.open||topLayer().id!=='stage')return;
+  const shown=(tab==='explore'&&$('#flGrp')&&!homeOn())||MD.on||GL.on||BT.on||TY.on;
+  if(!shown)return;
+  if(Date.now()-FL.t>30e3)flLoad();
+  if(tab==='explore'&&!homeOn())flStripMap();
+  if(MD.on)flMdMap();
+  const a=document.activeElement;if(S.theme==='midnight'&&!homeOn()&&a&&a.dataset&&a.dataset.fl!=null)flHero(a.dataset.fl,true);
+},2000);
+
+/* =====================================================================
    Bento theme: a home screen of glass tiles over an aurora.
    Big "what you're watching" tile · clock · live football · next up ·
    last channel · new in your library · apps.  Moving onto a poster
@@ -6709,9 +7208,9 @@ const BT_TILES={hero:[1,4,1,4],foot:[5,7,1,3],up:[4,5,2,4],chan:[5,7,3,4],lib:[1
 const BT_NAV=[
   {label:'Home',kind:'home'},{label:'Movies',kind:'tab',tab:'movies',jf:1},{label:'Shows',kind:'tab',tab:'shows',jf:1},
   {label:'Jelly TV',kind:'jtv',jf:1},{label:'IPTV',kind:'guide',ip:1},{label:'Football',kind:'tab',tab:'football'},
-  {label:'Wrestling',kind:'tab',tab:'wrestling'},{label:'Search',kind:'search',jf:1,icon:'search'},{label:'Reload',kind:'reload',icon:'reload'},{label:'Settings',kind:'settings',icon:'gear'},
+  {label:'Wrestling',kind:'tab',tab:'wrestling'},{label:'Flights',kind:'flights',fl:1},{label:'Search',kind:'search',jf:1,icon:'search'},{label:'Reload',kind:'reload',icon:'reload'},{label:'Settings',kind:'settings',icon:'gear'},
 ];
-const btNav=()=>BT_NAV.filter(n=>(!n.jf||S.token)&&(!n.ip||ipOn()));
+const btNav=()=>BT_NAV.filter(n=>(!n.jf||S.token)&&(!n.ip||ipOn())&&(!n.fl||flOn()));
 async function btLoad(force){
   if(BT.loading)return;if(!force&&BT.data&&Date.now()-BT.t<90e3)return;
   BT.loading=true;
@@ -6925,6 +7424,7 @@ function btOpen(play){
     if(x.kind==='search'){hideBento();TY.ret=false;load('movies');focusEl($('[data-tab="movies"]'));setTimeout(openLibSearch,60);return}
     if(x.kind==='settings'){btGo(()=>openSettings());return}
     if(x.kind==='reload'){hardRefresh();return}
+    if(x.kind==='flights'){openFlights();return}
     return;
   }
   if(f==='hero'){btJf(BT.hero[BT.heroI],play);return}
