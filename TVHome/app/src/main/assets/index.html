@@ -1528,7 +1528,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV14</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV15</small></h2>
       <h3>App</h3>
       <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
       <div class="status" id="uStatus"></div>
@@ -2300,6 +2300,7 @@ function ytData(t){
   try{return JSON.parse(s)}catch(e){return null}
 }
 const ytTxt=t=>!t?'':typeof t==='string'?t:t.content||t.simpleText||(t.runs||[]).map(r=>r.text).join('');
+function hashStr(t){let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
 function ytWalk(o,f){if(Array.isArray(o))o.forEach(x=>ytWalk(x,f));else if(o&&typeof o==='object'){if(f(o)===false)return;for(const k in o)ytWalk(o[k],f)}}
 function ytLockup(lv){
   if(!lv||!lv.contentId)return null;
@@ -2444,7 +2445,14 @@ function wrBuild(){
   WR.iptv=wrChannels('');
   const vrow=(t,list)=>{const seen=new Set();return{t,vault:1,items:list.filter(x=>!seen.has(x.vid+x.pl)&&seen.add(x.vid+x.pl)).map(x=>vaultItem(x,t))}};
   const wweNf=d.shows.filter(x=>x.kind==='wwe'),aewTv=d.shows.filter(x=>x.kind==='aew');
+  /* Featured: WWE Vault picks and your own Jellyfin wrestling, taking turns (a fresh mix each visit) */
+  const seed=WR.seq+':'+new Date().toDateString(),mix=l=>l.map(x=>[x,hashStr(seed+(x.vid||x.title))]).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
+  const fv=V.newest.slice(0,2).concat(mix(V.shelves.flatMap(sh=>sh.items.filter(x=>!x.pl))).slice(0,6)).map(x=>vaultItem(x,'Featured'));
+  const fjSeen=new Set(),fj=mix(WR.jf?WR.jf.items:[]).filter(x=>!fjSeen.has(x.title)&&fjSeen.add(x.title)).slice(0,6),feat=[];   // one per show
+  for(let i=0;i<Math.max(fv.length,fj.length);i++){if(fv[i])feat.push(fv[i]);if(fj[i])feat.push(fj[i])}
+  WR.feat=feat;
   const rows=[
+    feat.length>1&&fj.length?{t:'Featured',items:feat}:null,
     V.newest.length?vrow('New from the WWE Vault',V.newest):null,
     ...V.shelves.map(sh=>vrow(sh.t,sh.items)),
     WR.jf?{t:'On your Jellyfin · '+WR.jf.name,items:WR.jf.items}:null,
@@ -2464,8 +2472,15 @@ function wrBuild(){
   if(inRows){const i=WR.items.findIndex(x=>x.title===inRows.title&&x.kind===inRows.kind);focusEl($(`#wr [data-wi="${i<0?0:i}"]`)||$('.tab.active'))}
   /* showcase: keep what you're looking at, else the newest from the WWE Vault */
   const keep=WR.picked&&WR.hero&&WR.items.find(x=>x.title===WR.hero.title&&x.kind===WR.hero.kind);
-  const first=V.newest.length?WR.items.find(x=>x.kind==='vault'):null;
+  const first=WR.items.find(x=>x.kind==='vault'||x.kind==='jf');
   wrHero(keep||first||WR.items.find(x=>!x.tool)||null,true);
+  /* until you start browsing, the showcase takes turns through the Featured picks */
+  clearInterval(WR.rotT);
+  WR.rotT=setInterval(()=>{
+    if(tab!=='wrestling'||WR.picked||!WR.feat||WR.feat.length<2||topLayer().id!=='stage'){if(tab!=='wrestling')clearInterval(WR.rotT);return}
+    const a=document.activeElement;if(a&&a.closest&&a.closest('#wrRows'))return;
+    const i=WR.feat.indexOf(WR.hero);wrHero(WR.feat[(i+1)%WR.feat.length]);
+  },9000);
 }
 function wrCard(it,i){
   if(it.kind==='vault'){
@@ -2499,7 +2514,7 @@ function wrHero(it,quiet){
   WR.hero=it;
   const H=$('#wrHero');H.style.setProperty('--brand',BRAND[it.kind]||'#555');H.classList.toggle('vault',it.kind==='vault');
   if(it.kind==='vault'){
-    $('#wrKick').textContent='WWE Vault · '+(it.shelf==='New from the WWE Vault'?'New':it.shelf.replace(/\s*from the wwe vault\s*/i,'').replace(/^wwe\s+/i,'')||'YouTube');
+    $('#wrKick').textContent='WWE Vault · '+(it.shelf==='New from the WWE Vault'||it.shelf==='Featured'?(it.shelf==='Featured'?'Featured':'New'):it.shelf.replace(/\s*from the wwe vault\s*/i,'').replace(/^wwe\s+/i,'')||'YouTube');
     const T=$('#wrTitle');T.className='wrtitle yt';T.textContent=it.title;
     $('#wrWhen').textContent=[it.tag,it.dur||it.count,it.views,it.age].filter(Boolean).join(' · ');
     $('#wrEp').textContent=it.extra||'';
@@ -4973,7 +4988,7 @@ function updClick(){
   if(UPD.st==='busy')return;
   updCheck(false);
 }
-const APP_VER='KryptonV14';   // the version name people see (Settings + updates)
+const APP_VER='KryptonV15';   // the version name people see (Settings + updates)
 window.__upd=o=>{
   if(o.st==='check'){
     const mine=o.mine||updMine();
