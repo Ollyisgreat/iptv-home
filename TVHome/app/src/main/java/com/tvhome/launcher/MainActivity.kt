@@ -286,6 +286,39 @@ class Bridge(private val act: Activity, private val updater: Updater, private va
         }.start()
     }
 
+    /** Download a web page as text with the given headers (e.g. YouTube's channel pages).
+     *  If startMark is found, only the text from just after it up to endMark is returned.
+     *  Answers later through window.__textDone(id, status, body). */
+    @JavascriptInterface
+    fun httpText(id: String, url: String, headersJson: String, startMark: String, endMark: String) {
+        Thread {
+            var code: Int
+            var body: String
+            try {
+                val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 15000
+                c.readTimeout = 25000
+                val h = try { JSONObject(headersJson.ifBlank { "{}" }) } catch (e: Exception) { JSONObject() }
+                h.keys().forEach { k -> c.setRequestProperty(k, h.optString(k)) }
+                code = c.responseCode
+                body = (if (code < 400) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
+                c.disconnect()
+                if (startMark.isNotEmpty()) {
+                    val a = body.indexOf(startMark)
+                    if (a >= 0) {
+                        val from = a + startMark.length
+                        val b = if (endMark.isNotEmpty()) body.indexOf(endMark, from) else -1
+                        body = if (b > from) body.substring(from, b) else body.substring(from)
+                    }
+                }
+            } catch (e: Exception) {
+                code = -1
+                body = e.message ?: "error"
+            }
+            js("window.__textDone&&window.__textDone(${JSONObject.quote(id)},$code,${JSONObject.quote(body)})")
+        }.start()
+    }
+
     /** Back on the tablet's home screen: leave the app like any other */
     @JavascriptInterface
     fun exitApp() {

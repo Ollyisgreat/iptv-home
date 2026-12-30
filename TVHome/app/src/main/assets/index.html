@@ -333,6 +333,12 @@ html[data-theme="midnight"] .cwp .cw:focus .art{box-shadow:none}
 .wc .chl{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#1c1c22,#2b1a1a)}
 .wc .chl img{max-width:60%;max-height:55%;object-fit:contain}
 .wc .chl .ini{font-size:46px;color:#fff}
+.wc .wd{position:absolute;right:12px;bottom:12px;font-size:16px;font-weight:700;padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.82);color:#fff}
+.wc .wtag{position:absolute;left:14px;top:14px;font-size:14px;font-weight:800;letter-spacing:1.2px;padding:4px 9px;border-radius:6px;background:var(--brand);color:#141008}
+.wc.yt .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;height:60px}
+.wrtitle.yt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:56px;font-weight:800;letter-spacing:-1.2px;line-height:1.08;min-height:0;max-width:1060px}
+.wrhero.vault .wrkick,.wrhero.vault .wrbtns .btn.primary{color:#141008}
+.wrhero.vault .wrwhen{color:var(--muted)}
 .wc.tool .art{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 30% 20%,#4a3b0e,#121212 70%)}
 .wc.tool .art b{font-size:58px;font-weight:900;letter-spacing:-1px;color:#e2b93b}
 .wc.tool .art small{font-size:20px;color:#d8cfae}
@@ -1522,7 +1528,7 @@ html.tablet.tbhome #tabhome{display:block}
   <!-- Settings -->
   <div class="layer" id="settings">
     <div class="sheet" data-scroll data-pad="120">
-      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV13</small></h2>
+      <h2>Settings <small style="font-size:20px;font-weight:500;color:var(--muted)">KryptonV14</small></h2>
       <h3>App</h3>
       <div class="btns"><button class="btn primary" data-f id="sUpdate">Check for updates</button></div>
       <div class="status" id="uStatus"></div>
@@ -2060,6 +2066,7 @@ function placeholder(c,hidden){const h=hue(c.title);return `<div class="ph" styl
 window.__imgNext=function(img){const alts=(img.dataset.alt||'').split('|').filter(Boolean);if(alts.length){img.src=alts.shift();img.dataset.alt=alts.join('|')}else{img.style.display='none';const ph=img.nextElementSibling;if(ph)ph.style.display='flex'}};
 /* little source logo in the corner of each card */
 const SRC_BADGE={
+  yt:'<svg viewBox="0 0 24 24"><rect width="24" height="24" fill="#fff"/><rect x="3" y="6" width="18" height="12.5" rx="3.6" fill="#f00"/><path d="M10.2 9.3v6l5.1-3z" fill="#fff"/></svg>',
   nf:'<svg viewBox="0 0 24 24"><rect width="24" height="24" fill="#000"/><path d="M7.2 3.5h3.1l3.4 10.1V3.5h3.1v17l-3.1-.4-3.4-9.9v10.2l-3.1.4z" fill="#E50914"/></svg>',
   aew:'<svg viewBox="0 0 24 24"><rect width="24" height="24" fill="#111"/><text x="12" y="15.6" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-weight="900" font-size="8.6" fill="#e2b93b">AEW</text></svg>',
   live:'<svg viewBox="0 0 24 24"><rect width="24" height="24" fill="#ff3b30"/><text x="12" y="15" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="7" fill="#fff">LIVE</text></svg>',
@@ -2268,11 +2275,82 @@ function gridMove(cur,dir){
 }
 
 /* =====================================================================
-   Wrestling: WWE (on Netflix) + AEW (MyAEW app) from TMDB, plus anything
-   wrestling on your Jellyfin and IPTV. Big showcase on top follows your focus.
+   Wrestling: the WWE Vault on YouTube up front (newest + the channel's shelves),
+   then your Jellyfin and IPTV wrestling, then WWE on Netflix and AEW from TMDB.
+   Big showcase on top follows your focus.
    ===================================================================== */
-const WR={items:[],hero:null,seq:0,lastRow:{},heroT:0,data:null,jf:null,jfViews:[],iptv:[]};
-const BRAND={wwe:'#d0021b',aew:'#b8901c',jf:'#7b5cd6',iptv:'#ff3b30'};
+const WR={items:[],hero:null,seq:0,lastRow:{},heroT:0,data:null,jf:null,jfViews:[],iptv:[],vault:null,vaultErr:''};
+const BRAND={wwe:'#d0021b',aew:'#b8901c',jf:'#7b5cd6',iptv:'#ff3b30',vault:'#e3b341'};
+/* ---------- WWE Vault on YouTube: newest uploads + the channel's own shelves ---------- */
+const VAULT_URL='https://www.youtube.com/@WWEVault';
+const YT_HDR={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36','Accept-Language':'en-GB,en;q=0.9','Cookie':'SOCS=CAI; CONSENT=YES+1'};
+const TEXT_Q=new Map();let textN=0;
+window.__textDone=(id,code,body)=>{const q=TEXT_Q.get(id);if(!q)return;TEXT_Q.delete(id);
+  if(code>=200&&code<300)q.ok(body||'');else q.no(new Error(code<0?(body||'offline'):'HTTP '+code))};
+/* Android downloads it (YouTube turns the WebView away); a desktop browser preview just fetches */
+function ytPage(url){
+  if(window.Launcher&&Launcher.httpText)return new Promise((ok,no)=>{const id='t'+(++textN);TEXT_Q.set(id,{ok,no});
+    setTimeout(()=>{if(TEXT_Q.delete(id))no(new Error('timeout'))},35000);
+    try{Launcher.httpText(id,url,JSON.stringify(YT_HDR),'var ytInitialData = ',';<\/script>')}catch(e){TEXT_Q.delete(id);no(e)}});
+  return fetch(url,{credentials:'omit'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text()});
+}
+function ytData(t){
+  if(!t)return null;let s=t.trim();
+  if(s[0]!=='{'){const i=s.indexOf('var ytInitialData = ');if(i<0)return null;s=s.slice(i+20);const j=s.indexOf(';<\/script>');if(j>0)s=s.slice(0,j)}
+  try{return JSON.parse(s)}catch(e){return null}
+}
+const ytTxt=t=>!t?'':typeof t==='string'?t:t.content||t.simpleText||(t.runs||[]).map(r=>r.text).join('');
+function ytWalk(o,f){if(Array.isArray(o))o.forEach(x=>ytWalk(x,f));else if(o&&typeof o==='object'){if(f(o)===false)return;for(const k in o)ytWalk(o[k],f)}}
+function ytLockup(lv){
+  if(!lv||!lv.contentId)return null;
+  const pl=/PLAYLIST/.test(lv.contentType||''),md=(lv.metadata&&lv.metadata.lockupMetadataViewModel)||{},title=ytTxt(md.title);if(!title)return null;
+  const parts=[];((((md.metadata||{}).contentMetadataViewModel||{}).metadataRows)||[]).forEach(r=>(r.metadataParts||[]).forEach(p=>{
+    let t=ytTxt(p.text);if(t&&/view/i.test(p.accessibilityLabel||'')&&!/view/i.test(t))t+=' views';if(t)parts.push(t)}));
+  const img=JSON.stringify(lv.contentImage||{});let dur='',count='';
+  (img.match(/"text":"[^"]+"/g)||[]).forEach(m=>{const t=m.slice(8,-1);if(/^\d+(:\d\d)+$/.test(t))dur=dur||t;else if(/\d.*video/i.test(t))count=count||t});
+  const th=(img.match(/https:\/\/i\.ytimg\.com\/vi\/([^/"?]+)\//)||[]),vid=pl?(th[1]||''):lv.contentId;
+  return{vid,pl:pl?lv.contentId:'',title,dur,count,views:parts.find(p=>/\bviews?$/i.test(p))||'',age:parts.find(p=>/ago|streamed|premiered|updated/i.test(p))||''};
+}
+function ytLockups(d){const out=[];ytWalk(d,o=>{if(o.lockupViewModel){const x=ytLockup(o.lockupViewModel);if(x&&x.vid)out.push(x);return false}});return out}
+function ytShelves(d){const out=[];let feat=null;
+  ytWalk(d,o=>{
+    if(o.channelVideoPlayerRenderer){const v=o.channelVideoPlayerRenderer;
+      if(v.videoId)feat={vid:v.videoId,pl:'',title:ytTxt(v.title),ov:ytTxt(v.description),views:ytTxt(v.viewCountText),age:ytTxt(v.publishedTimeText),dur:''};return false}
+    if(o.shelfRenderer){const t=ytTxt(o.shelfRenderer.title),items=ytLockups(o.shelfRenderer.content);if(t&&items.length>=2)out.push({t,items});return false}
+  });
+  return{feat,shelves:out};
+}
+/* "FULL MATCH: A vs. B | SmackDown: Dec. 30, 2022 | From the WWE Vault" -> tag, title, extra line */
+function ytSplit(title){
+  let t=(title||'').replace(/\s*[|–-]\s*(from the )?wwe vault\s*$/i,'').trim(),tag='';
+  const m=t.match(/^(FULL (?:MATCH|EPISODE|EVENT|SHOW|SEGMENT)|WWE FULL EVENT)\s*[:\-–]\s*/i);if(m){tag=m[1].toUpperCase();t=t.slice(m[0].length)}
+  const p=t.split(/\s+\|\s+/);return{tag,main:p[0],extra:p.slice(1).join(' · ')};
+}
+function vaultItem(x,shelf){
+  const sp=ytSplit(x.title),v=x.vid;
+  return{kind:'vault',title:sp.main,tag:sp.tag,extra:sp.extra,shelf,dur:x.dur,count:x.count,views:x.views,age:x.age,overview:x.ov||'',
+    still:`https://i.ytimg.com/vi/${v}/hq720.jpg`,stillAlt:[`https://i.ytimg.com/vi/${v}/hqdefault.jpg`],
+    bd:`https://i.ytimg.com/vi/${v}/maxresdefault.jpg`,bdAlt:`https://i.ytimg.com/vi/${v}/hq720.jpg`,act:{yt:{vid:v,pl:x.pl}}};
+}
+async function loadVault(force){
+  const c=store.get('vaultCache',null);
+  if(c&&c.v===1){WR.vault=c;if(!force&&Date.now()-c.t<2*3600e3)return c}
+  const [a,b]=await Promise.allSettled([ytPage(VAULT_URL+'/videos'),ytPage(VAULT_URL+'/featured')]);
+  const newest=a.status==='fulfilled'?ytLockups(ytData(a.value)).filter(x=>!x.pl).slice(0,30):[];
+  const h=b.status==='fulfilled'?ytShelves(ytData(b.value)):{feat:null,shelves:[]};
+  if(!newest.length&&!h.shelves.length){if(c)return c;throw new Error(a.reason?a.reason.message:'nothing found')}
+  const n={v:1,t:Date.now(),newest,feat:h.feat,shelves:h.shelves.filter(s=>!/official wwe youtube channels/i.test(s.t)).slice(0,10)};
+  store.set('vaultCache',n);WR.vault=n;return n;
+}
+function openYouTube(y){
+  const url=y.pl?`https://www.youtube.com/playlist?list=${y.pl}`:`https://www.youtube.com/watch?v=${y.vid}`;
+  if(!BRIDGE){toast('Would open '+url);return}
+  toast('Opening in YouTube…');
+  const pk=['com.amazon.firetv.youtube','com.google.android.youtube.tv','com.google.android.youtube'];
+  const tries=y.pl?[url]:[url,'vnd.youtube:'+y.vid];
+  for(const u of tries)for(const p of pk){try{if(BRIDGE.openLink(p,u,'','{}'))return}catch(e){}}
+  toast('YouTube isn\'t installed. Get it free from the Amazon Appstore');
+}
 const PLE_RE=/(WrestleMania|Royal Rumble|SummerSlam|Survivor Series|Elimination Chamber|Backlash|Money in the Bank|Night of Champions|Clash|Bad Blood|Crown Jewel|Main Event|Great American Bash|Evolution|King and Queen|Wrestlepalooza|Payback|Extreme Rules|Fastlane|Stand ?& ?Deliver|Halloween Havoc|Battleground|Vengeance|Deadline|Roadblock|Heatwave|No Mercy|New Year's Evil|Worlds Collide)/i;
 const AEW_RE=/(All In|All Out|Double or Nothing|Revolution|Full Gear|Worlds End|Dynasty|Forbidden Door|WrestleDream|Grand Slam|Big Business|Fight for the Fallen|Bash at the Beach|Holiday Bash|Fyter Fest|Winter is Coming|Maximum Carnage)/i;
 const WR_ANY=/\b(wwe|aew|nxt|wrestl\w*|tna|njpw|roh|ring of honor|impact|smackdown|raw|dynamite|collision|rampage)\b/i;
@@ -2344,8 +2422,9 @@ function wrChannels(q){
 async function loadWrestling(){
   const seq=++WR.seq;WR.picked=false;
   $('#libSearchLbl').textContent='Search wrestling';
-  if(!NF.tmdb){$('#wrRows').innerHTML='<div class="libmsg">Add a TMDB key in Settings → Netflix on Explore to load wrestling.</div>';}
   let c=store.get('wrCache',null);
+  if(!WR.vault){const vc=store.get('vaultCache',null);if(vc&&vc.v===1)WR.vault=vc}
+  loadVault().then(()=>{WR.vaultErr='';if(seq===WR.seq&&tab==='wrestling')wrBuild()}).catch(e=>{WR.vaultErr=e.message||'error';if(seq===WR.seq&&tab==='wrestling')wrBuild()});
   if(c&&c.v===1)WR.data=c;
   wrBuild();
   if(NF.tmdb&&(!c||c.v!==1||Date.now()-c.t>3*3600e3)){
@@ -2361,15 +2440,18 @@ async function loadWrestling(){
   if(ipOn())LIVE.load().then(()=>{if(seq===WR.seq&&tab==='wrestling')wrBuild()}).catch(()=>{});
 }
 function wrBuild(){
-  const d=WR.data||{shows:[],wwe:[],aew:[]};
+  const d=WR.data||{shows:[],wwe:[],aew:[]},V=WR.vault||{newest:[],shelves:[]};
   WR.iptv=wrChannels('');
+  const vrow=(t,list)=>{const seen=new Set();return{t,vault:1,items:list.filter(x=>!seen.has(x.vid+x.pl)&&seen.add(x.vid+x.pl)).map(x=>vaultItem(x,t))}};
+  const wweNf=d.shows.filter(x=>x.kind==='wwe'),aewTv=d.shows.filter(x=>x.kind==='aew');
   const rows=[
-    {t:'This week',items:d.shows},
-    {t:'WWE Premium Live Events',items:d.wwe},
-    {t:'AEW',items:[{tool:'myaew',kind:'aew',title:'MyAEW',sub:'Open the app',overview:'Dynamite, Collision and every AEW pay-per-view live and on demand — in the MyAEW app.',bd:(d.aew[0]||d.shows.find(x=>x.kind==='aew')||{}).bd||'',act:{aew:1}}].concat(d.aew)},
+    V.newest.length?vrow('New from the WWE Vault',V.newest):null,
+    ...V.shelves.map(sh=>vrow(sh.t,sh.items)),
     WR.jf?{t:'On your Jellyfin · '+WR.jf.name,items:WR.jf.items}:null,
     WR.iptv.length?{t:'Wrestling channels',items:WR.iptv}:null,
-  ].filter(r=>r&&r.items.length&&!(r.items.length===1&&r.items[0].tool&&!d.aew.length&&!d.shows.length));
+    {t:'WWE on Netflix',items:wweNf.concat(d.wwe)},
+    {t:'AEW',items:[{tool:'myaew',kind:'aew',title:'MyAEW',sub:'Open the app',overview:'Dynamite, Collision and every AEW pay-per-view live and on demand — in the MyAEW app.',bd:(d.aew[0]||aewTv[0]||{}).bd||'',act:{aew:1}}].concat(aewTv,d.aew)},
+  ].filter(r=>r&&r.items.length&&!(r.items.length===1&&r.items[0].tool&&!d.aew.length&&!aewTv.length));
   const a=document.activeElement,inRows=a&&a.dataset.wi!=null&&$('#wr').contains(a)?WR.items[+a.dataset.wi]:null;
   WR.items=[];let h='';
   rows.forEach((r,ri)=>{
@@ -2377,15 +2459,19 @@ function wrBuild(){
     r.items.forEach(it=>{h+=wrCard(it,WR.items.length);WR.items.push(it)});
     h+='</div></section>';
   });
-  if(!rows.length&&NF.tmdb)h='<div class="libmsg">Loading wrestling…</div>';
-  if(rows.length||NF.tmdb)$('#wrRows').innerHTML=h;
+  if(!V.newest.length&&!V.shelves.length)h=`<div class="libmsg">${WR.vaultErr?'Couldn\'t reach the WWE Vault on YouTube ('+esc(WR.vaultErr)+'). Press Reload to try again.':'Loading the WWE Vault…'}</div>`+h;
+  $('#wrRows').innerHTML=h;
   if(inRows){const i=WR.items.findIndex(x=>x.title===inRows.title&&x.kind===inRows.kind);focusEl($(`#wr [data-wi="${i<0?0:i}"]`)||$('.tab.active'))}
-  /* showcase: keep what you're looking at, else the next big WWE show, else the latest episode */
+  /* showcase: keep what you're looking at, else the newest from the WWE Vault */
   const keep=WR.picked&&WR.hero&&WR.items.find(x=>x.title===WR.hero.title&&x.kind===WR.hero.kind);
-  const soon=d.wwe.find(x=>x.date>=Date.now()-864e5&&x.date<Date.now()+21*864e5);
-  wrHero(keep||soon||d.shows[0]||d.wwe[0]||WR.items.find(x=>!x.tool)||null,true);
+  const first=V.newest.length?WR.items.find(x=>x.kind==='vault'):null;
+  wrHero(keep||first||WR.items.find(x=>!x.tool)||null,true);
 }
 function wrCard(it,i){
+  if(it.kind==='vault'){
+    const srcs=[it.still,...(it.stillAlt||[])];
+    return `<button class="wc yt" data-f data-wi="${i}" style="--brand:${BRAND.vault}"><div class="art"><img src="${esc(srcs[0])}" data-alt="${esc(srcs.slice(1).join('|'))}" onerror="__imgNext(this)" loading="lazy">${it.tag?`<span class="wtag">${esc(it.tag)}</span>`:''}${it.dur||it.count?`<span class="wd">${esc(it.dur||it.count)}</span>`:''}</div><div class="t">${esc(it.title)}</div><div class="m">${esc([it.views,it.age].filter(Boolean).join(' · ')||(it.act.yt.pl?'Playlist':''))}</div></button>`;
+  }
   if(it.tool)return `<button class="wc tool" data-f data-wi="${i}"><div class="art"><b>MyAEW</b><small>Open the app</small></div><div class="t">Open MyAEW</div><div class="m">Live AEW &amp; pay-per-views</div></button>`;
   const badge=it.act.nf?'nf':it.act.jf?'jf':it.act.aew?'aew':it.act.ch?'live':'';
   let art;
@@ -2411,7 +2497,23 @@ function wrHero(it,quiet){
   if(!it){$('#wrKick').textContent='';$('#wrTitle').textContent='';$('#wrBtns').innerHTML='';return}
   if(WR.hero===it&&!quiet)return;
   WR.hero=it;
-  const H=$('#wrHero');H.style.setProperty('--brand',BRAND[it.kind]||'#555');
+  const H=$('#wrHero');H.style.setProperty('--brand',BRAND[it.kind]||'#555');H.classList.toggle('vault',it.kind==='vault');
+  if(it.kind==='vault'){
+    $('#wrKick').textContent='WWE Vault · '+(it.shelf==='New from the WWE Vault'?'New':it.shelf.replace(/\s*from the wwe vault\s*/i,'').replace(/^wwe\s+/i,'')||'YouTube');
+    const T=$('#wrTitle');T.className='wrtitle yt';T.textContent=it.title;
+    $('#wrWhen').textContent=[it.tag,it.dur||it.count,it.views,it.age].filter(Boolean).join(' · ');
+    $('#wrEp').textContent=it.extra||'';
+    $('#wrOv').textContent=it.overview||'';
+    const onBtn=document.activeElement&&document.activeElement.closest('#wrBtns');
+    $('#wrBtns').innerHTML=`<button class="btn primary" data-f data-wract="go">${it.act.yt.pl?'▶ Play playlist':'▶ Watch on YouTube'}</button>`;
+    if(onBtn)focusEl($('#wrBtns .btn'));
+    const bg=$('#wrBg'),show=u=>{bg.classList.remove('on');setTimeout(()=>{bg.style.backgroundImage=`url("${u}")`;bg.classList.add('on')},120)};
+    const img=new Image();img.onload=()=>{if(WR.hero!==it)return;
+      /* YouTube answers a missing HD picture with a small grey placeholder */
+      if(img.naturalWidth<400&&it.bdAlt&&img.src!==it.bdAlt){img.src=it.bdAlt;return}show(img.src)};
+    img.onerror=()=>{if(it.bdAlt&&img.src!==it.bdAlt)img.src=it.bdAlt};img.src=it.bd;
+    return;
+  }
   const label=it.tool?'AEW · Streaming':it.ch?'Live channel':`${it.kind==='wwe'?'WWE':it.kind==='aew'?'AEW':'Jellyfin'} · ${it.sub==='Latest episode'?(it.show||'')+' · Latest episode':it.kind==='jf'?'Your library':it.sub}`;
   $('#wrKick').textContent=label;
   const T=$('#wrTitle');T.className='wrtitle txt';T.textContent=it.ch?it.title:(it.show||it.title);
@@ -2436,6 +2538,7 @@ function openMyAEW(){
 }
 function wrGo(it){
   if(!it)return;
+  if(it.act.yt){openYouTube(it.act.yt);return}
   if(it.tool||it.act.aew){openMyAEW();return}
   if(it.act.nf){openNetflix({title:it.title,nf:it.act.nf});return}
   if(it.act.jf){const j=it.act.jf;if(j.Type==='Series'||S.mode!=='player')openCard({id:j.Id});else playItem(j);return}
@@ -2443,7 +2546,7 @@ function wrGo(it){
 }
 /* search: what's already loaded answers instantly, then TMDB / Jellyfin fill in the rest */
 function wrPoster(it,i){
-  const img=it.poster||it.still||it.bd,badge=it.act.nf?'nf':it.act.jf?'jf':it.act.aew?'aew':it.act.ch?'live':'';
+  const img=it.poster||it.still||it.bd,badge=it.act.yt?'yt':it.act.nf?'nf':it.act.jf?'jf':it.act.aew?'aew':it.act.ch?'live':'';
   const art=it.ch?`<div class="ph" style="display:grid;place-items:center;background:#1c1c22">${logoImg(it.ch)}</div>`
     :(img?`<img src="${esc(img)}" onerror="__imgNext(this)" loading="lazy">`:'')+placeholder({title:it.title},!!img);
   return `<button class="pc" data-f data-gi="${i}"><div class="art">${art}${badge?`<div class="srcb">${SRC_BADGE[badge]}</div>`:''}</div><div class="t">${esc(it.show||it.title)}</div><div class="m">${esc(it.date?shortDate(it.date):it.sub||'')}</div></button>`;
@@ -2896,6 +2999,7 @@ async function hardRefresh(){
   /* IPTV: fresh channel list and listings */
   if(ipOn()){EPG.clear();SCHED.clear();LIVE.load(true).then(()=>{renderLiveStrip();if(G.open)renderCats(true)}).catch(()=>toast('Couldn\'t reload your IPTV channels'))}
   FBT.t=0;FM.t=0;FTM.t=0;
+  {const vc=store.get('vaultCache',null);if(vc){vc.t=0;store.set('vaultCache',vc)}}   // WWE Vault: fetch again
   if(BT.on)btLoad(true);if(MD.on)mdLoad(true);
   if(!S.token){toast(ipOn()?'Reloading your IPTV channels…':'Refreshing…');load(tab);return}
   toast(ipOn()?'Refreshing Jellyfin and your IPTV channels…':'Refreshing from Jellyfin…');
@@ -4869,7 +4973,7 @@ function updClick(){
   if(UPD.st==='busy')return;
   updCheck(false);
 }
-const APP_VER='KryptonV13';   // the version name people see (Settings + updates)
+const APP_VER='KryptonV14';   // the version name people see (Settings + updates)
 window.__upd=o=>{
   if(o.st==='check'){
     const mine=o.mine||updMine();
